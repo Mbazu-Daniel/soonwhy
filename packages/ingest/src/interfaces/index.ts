@@ -4,6 +4,7 @@ export type { LogLevel, ParsedLogRecord, ParseLogsResult } from "./logs";
 export type {
   AggregationTemporality,
   MetricType,
+  ParsedExemplar,
   ParsedMetricPoint,
   ParseMetricsResult,
 } from "./metrics";

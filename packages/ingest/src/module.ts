@@ -22,6 +22,7 @@ import { ClaimLease } from "./pipeline/claim-lease";
 import { DuplicateMonitor } from "./pipeline/duplicate-monitor";
 import { VisibilityCanary } from "./pipeline/visibility-canary";
 import { IngestReceiptRepository } from "./pipeline/receipt.repository";
+import { OtlpGrpcServer } from "./grpc/otlp-grpc.server";
 
 @Module({
   controllers: [IngestController, HealthController, RootController],
@@ -41,6 +42,7 @@ import { IngestReceiptRepository } from "./pipeline/receipt.repository";
     { provide: VisibilityCanary, useFactory: () => new VisibilityCanary(createRedisClient()) },
     IngestReceiptRepository,
     QuickwitService,
+    OtlpGrpcServer,
     IngestConsumer,
   ],
 })

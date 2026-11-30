@@ -1,3 +1,4 @@
+import { withScope } from "./scope";
 import { decodeAttributes } from "./attributes";
 import { spanDurationMs } from "./time";
 import type { OtlpSpanEvent, OtlpSpanLink, OtlpTracesPayload } from "./otlp.types";
@@ -72,7 +73,7 @@ export function parseTracesPayload(payload: OtlpTracesPayload): ParseTracesResul
             durationMs: spanDurationMs(startTimeUnixNano, endTimeUnixNano),
             statusCode: normalizeStatusCode(status.code),
             statusMessage: status.message || "",
-            resource: parsedResource,
+            resource: withScope(parsedResource, ss.scope),
             attributes: decodeAttributes(span.attributes || []),
             events: parseEvents(span.events),
             links: parseLinks(span.links),

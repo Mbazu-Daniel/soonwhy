@@ -4,4 +4,6 @@ export interface ParsedResource {
   serviceVersion: string;
   environment: string;
   region: string;
+  scopeName?: string;
+  scopeVersion?: string;
 }

@@ -1,3 +1,4 @@
+import { canonicalMetric } from "./collector-aliases";
 import { randomUUID } from "crypto";
 import { stableEventId } from "./event-id";
 import { nanoToMs } from "./time";
@@ -5,6 +6,8 @@ import { spanDetailFields } from "./span-details";
 import { httpStatusCodeOf } from "./http-fields";
 import { CONNECTION_POOL_NAME_KEY } from "./attribute-policy.constants";
 import { applyLogAttributePolicy, applyMetricAttributePolicy, applySpanAttributePolicy, sanitizeSensitiveText } from "./attribute-policy";
+import { fingerprintQuery, normalizeQueryText } from "@soonwhy/shared";
+import { DB_QUERY_SHAPE_MAX_LENGTH } from "./mappers.constants";
 import { sanitizeDatabaseQuery } from "./sanitize-sql";
 import { EXCEPTION_STACKTRACE_KEY, MAX_STORED_STACK_LENGTH } from "./exception-attributes";
 import type { ParsedLogRecord, ParsedMetricPoint, ParsedSpan, OrganizationContext } from "../interfaces";
@@ -67,6 +70,7 @@ export function mapSpanToTraceRow(span: ParsedSpan, organization: OrganizationCo
     serviceVersion: span.resource.serviceVersion || "",
     environment: span.resource.environment || "",
     region: span.resource.region || "",
+    ...(span.resource.scopeName ? { scopeName: span.resource.scopeName, scopeVersion: span.resource.scopeVersion || "" } : {}),
     traceId: span.traceId,
     spanId: span.spanId,
     parentSpanId: span.parentSpanId || "",
@@ -74,7 +78,7 @@ export function mapSpanToTraceRow(span: ParsedSpan, organization: OrganizationCo
     duration: span.durationMs,
     spanKind: span.kind,
     statusCode: span.statusCode,
-    statusMessage: span.statusMessage || "",
+    statusMessage: sanitizeSensitiveText(span.statusMessage || ""),
     ...(typeof span.attributes["error.type"] === "string"
       ? { errorType: span.attributes["error.type"] }
       : {}),
@@ -122,8 +126,15 @@ function getDatabaseAttributes(
     "db.response.size.bytes",
     "db.response.body.size",
   ]);
+  const sanitizedQuery = queryText ? sanitizeDatabaseQuery(queryText, systemName) : undefined;
   return {
-    ...(queryText ? { dbQueryText: sanitizeDatabaseQuery(queryText, systemName) } : {}),
+    ...(sanitizedQuery
+      ? {
+          dbQueryText: sanitizedQuery,
+          dbQueryFingerprint: fingerprintQuery(sanitizedQuery, systemName),
+          dbQueryShape: normalizeQueryText(sanitizedQuery).slice(0, DB_QUERY_SHAPE_MAX_LENGTH),
+        }
+      : {}),
     ...(querySummary ? { dbQuerySummary: querySummary.slice(0, 500) } : {}),
     ...(operationName ? { dbOperationName: operationName.slice(0, 200) } : {}),
     ...(systemName ? { dbSystemName: systemName.slice(0, 100) } : {}),
@@ -280,6 +291,7 @@ export function mapSpanToRequestRow(span: ParsedSpan, organization: Organization
     serviceVersion: span.resource.serviceVersion || "",
     environment: span.resource.environment || "",
     region: span.resource.region || "",
+    ...(span.resource.scopeName ? { scopeName: span.resource.scopeName, scopeVersion: span.resource.scopeVersion || "" } : {}),
     traceId: span.traceId,
     spanId: span.spanId,
     parentSpanId: span.parentSpanId || "",
@@ -329,6 +341,7 @@ export function mapLogToRow(record: ParsedLogRecord, organization: OrganizationC
     serviceVersion: record.resource.serviceVersion || "",
     environment: record.resource.environment || "",
     region: record.resource.region || "",
+    ...(record.resource.scopeName ? { scopeName: record.resource.scopeName, scopeVersion: record.resource.scopeVersion || "" } : {}),
     traceId: record.traceId || "",
     spanId: record.spanId || "",
     level: record.severityLevel,
@@ -347,7 +360,8 @@ export function mapMetricToRow(
   point: ParsedMetricPoint,
   organization: OrganizationContext,
 ) {
-  const attributes = applyMetricAttributePolicy(point.attributes);
+  const canonical = canonicalMetric(point.metricName, applyMetricAttributePolicy(point.attributes), point.resource.attributes);
+  const attributes = canonical.attributes;
   const connectionPoolName = attributes[CONNECTION_POOL_NAME_KEY];
   return {
     id: randomUUID(),
@@ -370,7 +384,8 @@ export function mapMetricToRow(
     serviceVersion: point.resource.serviceVersion || "",
     environment: point.resource.environment || "",
     region: point.resource.region || "",
-    name: point.metricName,
+    ...(point.resource.scopeName ? { scopeName: point.resource.scopeName, scopeVersion: point.resource.scopeVersion || "" } : {}),
+    name: canonical.name,
     value: metricValue(point),
     unit: mapMetricUnit(point.metricUnit),
     metricType: point.metricType,
@@ -416,6 +431,7 @@ export function mapMetricToRow(
           summaryQuantiles: point.summary.quantiles,
         }
       : {}),
+    ...(point.exemplars?.length ? { exemplars: point.exemplars } : {}),
     ...(connectionPoolName ? { connectionPoolName } : {}),
   };
 }

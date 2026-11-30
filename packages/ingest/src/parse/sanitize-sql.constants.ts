@@ -17,3 +17,8 @@ export const SQL_TOKEN_PATTERN = new RegExp(
   ].join("|"),
   "gi",
 );
+
+export const MONGO_SYSTEMS = ["mongodb", "mongo", "cosmosdb"];
+export const MONGO_PLACEHOLDER = "?";
+export const MONGO_NOISE_KEYS = ["lsid", "$clustertime", "txnnumber", "$readpreference", "signature", "$db", "autocommit", "startTransaction"];
+export const STRING_QUOTING_SYSTEM = "mysql";

@@ -38,6 +38,13 @@ export interface ParsedSummary {
   quantiles: Array<{ quantile: number; value: number }>;
 }
 
+export interface ParsedExemplar {
+  traceId: string;
+  spanId: string;
+  value: number;
+  timestamp: string;
+}
+
 export interface ParsedMetricPoint {
   timestamp: string;
   metricName: string;
@@ -49,6 +56,7 @@ export interface ParsedMetricPoint {
   histogram?: ParsedHistogram;
   exponentialHistogram?: ParsedExponentialHistogram;
   summary?: ParsedSummary;
+  exemplars?: ParsedExemplar[];
   resource: ParsedResource;
   attributes: Record<string, unknown>;
 }

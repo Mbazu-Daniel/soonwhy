@@ -1,6 +1,16 @@
 import type { RawAttribute } from "./attribute-types";
 
+export type RawExemplar = {
+  asDouble?: number;
+  asInt?: string | number;
+  timeUnixNano?: string;
+  traceId?: string;
+  spanId?: string;
+  filteredAttributes?: RawAttribute[];
+};
+
 export type DataPoint = {
+  exemplars?: RawExemplar[];
   asDouble?: number;
   asInt?: string | number;
   flags?: number;
@@ -75,6 +85,7 @@ export type Metric = {
 };
 
 export type ScopeMetrics = {
+  scope?: { name?: string; version?: string };
   metrics?: Metric[];
 };
 

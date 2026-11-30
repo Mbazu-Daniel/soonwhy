@@ -1,9 +1,9 @@
-import { isPiiKey, isPiiValue, PII_CIPHERTEXT_PREFIX } from "@soonwhy/shared";
+import { isPiiKey, isPiiValue, PII_CIPHERTEXT_PREFIX, redactSecrets } from "@soonwhy/shared";
 import { encryptOrRedact, encryptTextOrRedact } from "./pii-safe";
 import { shapePayloadAttributes } from "./payload-shape";
 import { sanitizeQueryAttributes } from "./sanitize-sql";
 import { FREE_TEXT_ATTRIBUTE_KEYS } from "./exception-attributes";
-import { SENSITIVE_ATTRIBUTE_PATTERN, SENSITIVE_TEXT_PATTERNS } from "./mappers.constants";
+import { SENSITIVE_ATTRIBUTE_PATTERN } from "./mappers.constants";
 import type { CaptureSettings } from "../interfaces";
 import { METRIC_ATTRIBUTE_LIMITS, METRIC_FILTER_LABEL_KEYS } from "./attribute-policy.constants";
 import type { AttributeLimits } from "./attribute-policy.types";
@@ -69,12 +69,7 @@ function limitAttributeValue(
   return JSON.stringify(value);
 }
 export function sanitizeSensitiveText(value: string, enabled = true): string {
-  const secretsRedacted = enabled
-    ? SENSITIVE_TEXT_PATTERNS.reduce(
-        (text, pattern) => text.replace(pattern, "$1[REDACTED]"),
-        value,
-      )
-    : value;
+  const secretsRedacted = enabled ? redactSecrets(value) : value;
   return encryptTextOrRedact(secretsRedacted);
 }
 

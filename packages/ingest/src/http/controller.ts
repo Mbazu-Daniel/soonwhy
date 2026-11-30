@@ -25,55 +25,12 @@ import { readLimitedBody } from "./read-body";
 import { internalPortFrom, isInternalRequest } from "./internal-listener";
 import { IngestStats } from "../pipeline/stats";
 import { IngestConcurrency } from "../pipeline/concurrency";
-import { chunkItemsBySize, positiveInt } from "../pipeline/batcher";
-import { batchEventId } from "../pipeline/batch-id";
-import {
-  DEFAULT_PUBLISH_BATCH_SIZE,
-  DEFAULT_PUBLISH_MAX_BYTES,
-} from "../pipeline/constants";
-import type { IngestBatch, IngestItem, IngestSignal } from "../pipeline/types";
-import type { OtlpLogsPayload, OtlpTracesPayload } from "../parse/otlp.types";
-import { parseTracesPayload } from "../parse/traces";
-import { parseLogsPayload } from "../parse/logs";
-import { parseMetricsPayload } from "../parse/metrics";
+import { IngestPublisher } from "../pipeline/publisher";
+import { SIGNAL_META, parseSignal } from "../pipeline/signal-parsers";
+import type { IngestItem, IngestSignal } from "../pipeline/types";
 import { decodeProtobufPayload } from "../parse/protobuf";
 
 type Signal = IngestSignal;
-
-type ParsedPayload = { items: IngestItem[]; rejected: number };
-
-type SignalMeta = {
-  rejectedField: string;
-  label: string;
-  parse: (raw: Record<string, unknown>) => ParsedPayload;
-};
-
-const SIGNAL_META: Record<Signal, SignalMeta> = {
-  trace: {
-    rejectedField: "rejectedSpans",
-    label: "spans",
-    parse: (raw) => {
-      const r = parseTracesPayload(raw as OtlpTracesPayload);
-      return { items: r.spans as unknown as IngestItem[], rejected: r.rejected };
-    },
-  },
-  log: {
-    rejectedField: "rejectedLogRecords",
-    label: "log records",
-    parse: (raw) => {
-      const r = parseLogsPayload(raw as OtlpLogsPayload);
-      return { items: r.records as unknown as IngestItem[], rejected: r.rejected };
-    },
-  },
-  metric: {
-    rejectedField: "rejectedDataPoints",
-    label: "data points",
-    parse: (raw) => {
-      const r = parseMetricsPayload(raw);
-      return { items: r.points as unknown as IngestItem[], rejected: r.rejected };
-    },
-  },
-};
 
 @Controller()
 export class IngestController {
@@ -83,6 +40,8 @@ export class IngestController {
     Number(process.env.INGEST_PORT ?? 3002),
   );
 
+  private readonly publisher: IngestPublisher;
+
   constructor(
     private readonly apiKeys: ApiKeyAuthenticator,
     private readonly hostTarget: HostMetricsTarget,
@@ -91,7 +50,9 @@ export class IngestController {
     private readonly nats: NatsService,
     private readonly metrics: IngestStats,
     private readonly concurrency: IngestConcurrency,
-  ) {}
+  ) {
+    this.publisher = new IngestPublisher(nats, metrics);
+  }
 
   private async authenticate(authorization: string | undefined): Promise<ValidatedApiKey> {
     const result = await this.apiKeys.authenticate(authorization);
@@ -224,10 +185,7 @@ export class IngestController {
       if (!parsed)
         return this.sendError(res, 400, `Invalid OTLP ${signal} payload`);
 
-      const result = meta.parse(parsed);
-      const accepted = result.items.slice(0, 10000);
-      const rejected =
-        result.rejected + Math.max(0, result.items.length - 10000);
+      const { accepted, rejected } = parseSignal(signal, parsed);
       let targets: Array<{ auth: ValidatedApiKey; items: IngestItem[] }>;
       try {
         targets = await this.publishTargets(auth, trusted, accepted);
@@ -239,7 +197,7 @@ export class IngestController {
         return this.sendError(res, 503, "Host project could not be looked up");
       }
       try {
-        for (const target of targets) await this.publish(target.auth, signal, target.items);
+        for (const target of targets) await this.publisher.publish(target.auth, signal, target.items);
       } catch (error) {
         this.metrics.recordError();
         this.logger.error(
@@ -300,55 +258,4 @@ export class IngestController {
     return targets;
   }
 
-  private async publish(
-    auth: ValidatedApiKey,
-    signal: Signal,
-    items: IngestItem[],
-  ): Promise<void> {
-    const batchSize = positiveInt(
-      process.env.INGEST_PUBLISH_BATCH_SIZE,
-      DEFAULT_PUBLISH_BATCH_SIZE,
-    );
-    const maxBytes = positiveInt(
-      process.env.INGEST_PUBLISH_MAX_BYTES,
-      DEFAULT_PUBLISH_MAX_BYTES,
-    );
-    const encoder = new TextEncoder();
-
-    const chunks = chunkItemsBySize(items, batchSize, maxBytes, (item) =>
-      encoder.encode(JSON.stringify(item)),
-    );
-
-    for (const chunk of chunks) {
-      const eventId = batchEventId(
-        {
-          signal,
-          organizationId: auth.organizationId,
-          projectId: auth.projectId,
-          captureSettings: auth.captureSettings,
-        },
-        chunk,
-      );
-
-      const batch: IngestBatch = {
-        version: 1,
-        signal,
-        projectId: auth.projectId,
-        organizationId: auth.organizationId,
-        captureSettings: auth.captureSettings,
-        items: chunk,
-      };
-
-      const ack = await this.nats.publishWithAck(
-        `ingest.${auth.projectId}.${signal}`,
-        encoder.encode(JSON.stringify(batch)),
-        eventId,
-      );
-      if (!ack) {
-        throw new Error("NATS JetStream publish failed - no acknowledgment received");
-      }
-
-      this.metrics.recordPublished(chunk.length);
-    }
-  }
 }

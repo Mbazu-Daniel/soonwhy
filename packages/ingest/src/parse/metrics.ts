@@ -1,5 +1,7 @@
 import { decodeAttributes } from "./attributes";
+import { withScope } from "./scope";
 import { nanoTimestamp } from "./time";
+import { parseExemplars } from "./exemplars";
 import { resourceFromAttributes } from "./types";
 import type { AggregationTemporality, MetricType, ParsedMetricPoint, ParseMetricsResult } from "../interfaces";
 import type { DataPoint, NumberContainer, HistogramContainer, ExponentialHistogramContainer, SummaryContainer, Metric, ResourceMetrics } from "./metrics.types";
@@ -74,7 +76,7 @@ export function parseMetricsPayload(
             metric,
             "gauge",
             metric.gauge,
-            parsedResource,
+            withScope(parsedResource, sm.scope),
             undefined,
           );
           continue;
@@ -85,7 +87,7 @@ export function parseMetricsPayload(
             metric,
             "sum",
             metric.sum,
-            parsedResource,
+            withScope(parsedResource, sm.scope),
             aggregationTemporality(metric.sum.aggregationTemporality),
           );
           continue;
@@ -95,7 +97,7 @@ export function parseMetricsPayload(
             points,
             metric,
             metric.histogram,
-            parsedResource,
+            withScope(parsedResource, sm.scope),
           );
           continue;
         }
@@ -104,7 +106,7 @@ export function parseMetricsPayload(
             points,
             metric,
             metric.exponentialHistogram,
-            parsedResource,
+            withScope(parsedResource, sm.scope),
           );
           continue;
         }
@@ -113,7 +115,7 @@ export function parseMetricsPayload(
             points,
             metric,
             metric.summary,
-            parsedResource,
+            withScope(parsedResource, sm.scope),
           );
           continue;
         }
@@ -124,6 +126,11 @@ export function parseMetricsPayload(
   }
 
   return { points, rejected };
+}
+
+function withExemplars(dp: DataPoint): { exemplars?: ReturnType<typeof parseExemplars> } {
+  const exemplars = parseExemplars(dp.exemplars);
+  return exemplars.length > 0 ? { exemplars } : {};
 }
 
 function appendNumberPoints(
@@ -151,6 +158,7 @@ function appendNumberPoints(
       valueInt: values.valueInt,
       ...(temporality ? { aggregationTemporality: temporality } : {}),
       resource,
+      ...withExemplars(dp),
       attributes: decodeAttributes(dp.attributes ?? []),
     });
   }
@@ -195,6 +203,7 @@ function appendHistogramPoints(
         explicitBounds: numberList(dp.explicitBounds),
       },
       resource,
+      ...withExemplars(dp),
       attributes: decodeAttributes(dp.attributes ?? []),
     });
   }
@@ -244,6 +253,7 @@ function appendExponentialHistogramPoints(
         negativeBuckets: numberList(dp.negative?.bucketCounts),
       },
       resource,
+      ...withExemplars(dp),
       attributes: decodeAttributes(dp.attributes ?? []),
     });
   }
@@ -284,6 +294,7 @@ function appendSummaryPoints(
         }),
       },
       resource,
+      ...withExemplars(dp),
       attributes: decodeAttributes(dp.attributes ?? []),
     });
   }
