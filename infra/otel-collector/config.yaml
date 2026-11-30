@@ -74,6 +74,11 @@ service:
       exporters: [otlphttp/soonwhy]
 
     metrics:
-      receivers: [otlp, hostmetrics]
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/soonwhy]
+
+    metrics/host:
+      receivers: [hostmetrics]
       processors: [memory_limiter, cumulativetodelta, resourcedetection, resource, batch]
       exporters: [otlphttp/soonwhy]
