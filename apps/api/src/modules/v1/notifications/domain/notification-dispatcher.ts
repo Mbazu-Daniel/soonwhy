@@ -5,6 +5,7 @@ import { alertRules, notificationChannels, notificationLogs, incidentTimelineEve
 import { EmailChannel } from "../channels/email.channel";
 import { SlackChannel } from "../channels/slack.channel";
 import { WebhookChannel } from "../channels/webhook.channel";
+import { recordWebhookAttempt } from "../channels/record-webhook-attempt";
 import type { DispatchInput, DispatchResult } from "./notification-dispatcher.types";
 
 type ChannelInput = {
@@ -295,45 +296,7 @@ export class NotificationDispatcher {
         continue;
       }
 
-      const payload =
-        log.payload && typeof log.payload === "object" && !Array.isArray(log.payload)
-          ? (log.payload as Record<string, unknown>)
-          : undefined;
-
-      const metadataValue = payload?.metadata;
-      const metadata: Record<string, string> =
-        metadataValue &&
-        typeof metadataValue === "object" &&
-        !Array.isArray(metadataValue)
-          ? Object.fromEntries(
-              Object.entries(metadataValue).map(([key, value]) => [key, String(value)]),
-            )
-          : {};
-
-      const result = await this.sendToChannel(channel, {
-        to: channel.recipientEmails ?? [],
-        subject:
-          typeof payload?.subject === "string" && payload.subject.length > 0
-            ? payload.subject
-            : "Retry Notification",
-        body: typeof payload?.body === "string" ? payload.body : "",
-        htmlBody:
-          typeof payload?.htmlBody === "string" ? payload.htmlBody : undefined,
-        metadata,
-        ...(channel.type === "webhook"
-          ? {
-              url: channel.webhookUrl!,
-              secret: channel.webhookSecret ?? undefined,
-              eventType: "alert.retry",
-            }
-          : {}),
-        ...(channel.type === "slack"
-          ? {
-              botToken: channel.slackAccessToken ?? undefined,
-              channelId: channel.slackChannelId || channel.slackUserId || undefined,
-            }
-          : {}),
-      });
+      const result = await this.sendStored(log, channel, "alert.retry");
 
       const newAttempts = attempts + 1;
       const nextAttemptAt = result.ok
@@ -365,6 +328,96 @@ export class NotificationDispatcher {
     }
 
     return { processed, succeeded, permanentlyFailed };
+  }
+
+  private sendStored(
+    log: typeof notificationLogs.$inferSelect,
+    channel: ChannelRecord,
+    eventType: string,
+  ) {
+    const payload =
+      log.payload && typeof log.payload === "object" && !Array.isArray(log.payload)
+        ? (log.payload as Record<string, unknown>)
+        : undefined;
+
+    const metadataValue = payload?.metadata;
+    const metadata: Record<string, string> =
+      metadataValue &&
+      typeof metadataValue === "object" &&
+      !Array.isArray(metadataValue)
+        ? Object.fromEntries(
+            Object.entries(metadataValue).map(([key, value]) => [key, String(value)]),
+          )
+        : {};
+
+    return this.sendToChannel(channel, {
+      to: channel.recipientEmails ?? [],
+      subject:
+        typeof payload?.subject === "string" && payload.subject.length > 0
+          ? payload.subject
+          : "Retry Notification",
+      body: typeof payload?.body === "string" ? payload.body : "",
+      htmlBody:
+        typeof payload?.htmlBody === "string" ? payload.htmlBody : undefined,
+      metadata,
+      ...(channel.type === "webhook"
+        ? {
+            url: channel.webhookUrl!,
+            secret: channel.webhookSecret ?? undefined,
+            eventType,
+          }
+        : {}),
+      ...(channel.type === "slack"
+        ? {
+            botToken: channel.slackAccessToken ?? undefined,
+            channelId: channel.slackChannelId || channel.slackUserId || undefined,
+          }
+        : {}),
+    });
+  }
+
+  async replayNotification(
+    orgId: string,
+    projectId: string,
+    logId: string,
+  ): Promise<{ status: "not_found" | "no_channel" | "sent" | "failed"; error?: string }> {
+    const [log] = await db
+      .select()
+      .from(notificationLogs)
+      .where(and(eq(notificationLogs.id, logId), eq(notificationLogs.orgId, orgId), eq(notificationLogs.projectId, projectId)))
+      .limit(1);
+    if (!log) return { status: "not_found" };
+    if (!log.channelId) return { status: "no_channel" };
+
+    const [channel] = await db
+      .select()
+      .from(notificationChannels)
+      .where(and(
+        eq(notificationChannels.id, log.channelId),
+        eq(notificationChannels.orgId, orgId),
+        eq(notificationChannels.projectId, projectId),
+      ))
+      .limit(1);
+    if (!channel) return { status: "no_channel" };
+
+    const result = await this.sendStored(log, channel, "alert.replay");
+    const now = new Date();
+    await db
+      .update(notificationLogs)
+      .set({
+        status: result.ok ? "sent" : "failed",
+        attempts: String(parseInt(log.attempts ?? "0", 10) + 1),
+        lastAttemptAt: now,
+        nextAttemptAt: null,
+        leasedUntil: null,
+        providerMessageId: result.providerMessageId ?? log.providerMessageId,
+        error: result.ok ? null : (result.error ?? null),
+        permanentFailure: result.ok ? null : log.permanentFailure,
+        updatedAt: now,
+      })
+      .where(and(eq(notificationLogs.id, log.id), eq(notificationLogs.orgId, orgId)));
+
+    return result.ok ? { status: "sent" } : { status: "failed", ...(result.error ? { error: result.error } : {}) };
   }
 
   private async logDeliveryWithOutbox(log: DeliveryLog & { idempotencyKey?: string }): Promise<void> {
@@ -422,7 +475,7 @@ export class NotificationDispatcher {
     }
 
     if (channel.type === "webhook") {
-      return this.webhookChannel.send({
+      const result = await this.webhookChannel.send({
         ...input,
         url: input.url!,
         secret: input.secret,
@@ -433,6 +486,18 @@ export class NotificationDispatcher {
         htmlBody: input.htmlBody,
         metadata: input.metadata,
       });
+      await recordWebhookAttempt({
+        orgId: channel.orgId,
+        projectId: channel.projectId,
+        channelId: channel.id,
+        url: input.url!,
+        eventType: input.eventType ?? "alert.triggered",
+        ok: result.ok,
+        ...(result.statusCode !== undefined ? { statusCode: result.statusCode } : {}),
+        ...(result.durationMs !== undefined ? { durationMs: result.durationMs } : {}),
+        ...(result.error ? { error: result.error } : {}),
+      });
+      return result;
     }
 
     return { ok: false, error: `Unsupported channel type: ${channel.type}` };

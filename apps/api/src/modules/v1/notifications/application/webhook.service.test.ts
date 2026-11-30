@@ -22,7 +22,8 @@ describe("WebhookService.deliver", () => {
   it("posts the json payload with the event headers", async () => {
     const request = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     const result = await build(request).deliver({ url: "https://hooks.example.com/a", payload: { subject: "s" }, eventType: "alert.triggered", eventId: "evt-1" });
-    expect(result).toEqual({ ok: true, statusCode: 200 });
+    expect(result).toMatchObject({ ok: true, statusCode: 200 });
+    expect(result.durationMs).toEqual(expect.any(Number));
     const call = request.mock.calls[0]![0];
     expect(call.url).toBe("https://hooks.example.com/a");
     expect(call.init.method).toBe("POST");
@@ -53,12 +54,12 @@ describe("WebhookService.deliver", () => {
 
   it("reports a non-success response without an error", async () => {
     const request = vi.fn().mockResolvedValue({ ok: false, status: 503 });
-    await expect(build(request).deliver({ url: "https://hooks.example.com/a", payload: {}, eventType: "e" })).resolves.toEqual({ ok: false, statusCode: 503 });
+    await expect(build(request).deliver({ url: "https://hooks.example.com/a", payload: {}, eventType: "e" })).resolves.toMatchObject({ ok: false, statusCode: 503 });
   });
 
   it("returns the status code and message of an outbound http error", async () => {
     const request = vi.fn().mockRejectedValue(new OutboundHttpError(429, "rate limited"));
-    await expect(build(request).deliver({ url: "https://hooks.example.com/a", payload: {}, eventType: "e" })).resolves.toEqual({
+    await expect(build(request).deliver({ url: "https://hooks.example.com/a", payload: {}, eventType: "e" })).resolves.toMatchObject({
       ok: false,
       statusCode: 429,
       error: "rate limited",
@@ -67,7 +68,7 @@ describe("WebhookService.deliver", () => {
 
   it("returns the message of any other error without a status code", async () => {
     const request = vi.fn().mockRejectedValue(new Error("connect ECONNREFUSED"));
-    await expect(build(request).deliver({ url: "https://hooks.example.com/a", payload: {}, eventType: "e" })).resolves.toEqual({
+    await expect(build(request).deliver({ url: "https://hooks.example.com/a", payload: {}, eventType: "e" })).resolves.toMatchObject({
       ok: false,
       statusCode: undefined,
       error: "connect ECONNREFUSED",

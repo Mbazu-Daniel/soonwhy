@@ -121,7 +121,7 @@ describe("WebhookChannel", () => {
   it("delivers the alert as the payload with the alert.triggered event by default", async () => {
     const deliver = vi.fn().mockResolvedValue({ ok: true, statusCode: 200 });
     const result = await new WebhookChannel({ deliver } as never).send(WEBHOOK);
-    expect(result).toEqual({ ok: true });
+    expect(result).toMatchObject({ ok: true });
     expect(deliver).toHaveBeenCalledWith({
       url: WEBHOOK.url,
       secret: "shh",
@@ -138,7 +138,7 @@ describe("WebhookChannel", () => {
 
   it("reports the endpoint's failure", async () => {
     const deliver = vi.fn().mockResolvedValue({ ok: false, statusCode: 500, error: "HTTP 500" });
-    await expect(new WebhookChannel({ deliver } as never).send(WEBHOOK)).resolves.toEqual({ ok: false, error: "HTTP 500" });
+    await expect(new WebhookChannel({ deliver } as never).send(WEBHOOK)).resolves.toMatchObject({ ok: false, error: "HTTP 500" });
   });
 
   it("returns a failure instead of throwing when delivery throws", async () => {

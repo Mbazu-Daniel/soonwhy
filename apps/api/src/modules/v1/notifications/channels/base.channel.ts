@@ -9,5 +9,7 @@ export interface ChannelSendInput {
 export interface ChannelSendResult {
   ok: boolean;
   providerMessageId?: string;
+  statusCode?: number;
+  durationMs?: number;
   error?: string;
 }

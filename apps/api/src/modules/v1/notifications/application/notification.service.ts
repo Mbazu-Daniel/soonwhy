@@ -528,4 +528,11 @@ export class NotificationService {
   }> {
     return this.dispatcher.retryFailedNotifications();
   }
+
+  async replayNotification(orgId: string, projectId: string, logId: string) {
+    const outcome = await this.dispatcher.replayNotification(orgId, projectId, logId);
+    if (outcome.status === "not_found") throw new NotFoundException("Notification log not found");
+    if (outcome.status === "no_channel") throw new NotFoundException("The channel for this notification no longer exists");
+    return outcome;
+  }
 }

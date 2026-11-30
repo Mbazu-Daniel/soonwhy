@@ -27,11 +27,15 @@ export class WebhookChannel {
         eventType: input.eventType ?? "alert.triggered",
       });
 
+      const timing = {
+        ...(result.statusCode !== undefined ? { statusCode: result.statusCode } : {}),
+        ...(result.durationMs !== undefined ? { durationMs: result.durationMs } : {}),
+      };
       if (!result.ok) {
-        return { ok: false, error: result.error };
+        return { ok: false, error: result.error, ...timing };
       }
 
-      return { ok: true };
+      return { ok: true, ...timing };
     } catch (error) {
       const err = error as {
         message?: string;
