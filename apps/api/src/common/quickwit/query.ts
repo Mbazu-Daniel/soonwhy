@@ -1,6 +1,20 @@
+import { outsideQuotes, parenthesesBalanced } from "./user-query";
+
 export function quickwitTerm(field: string, value: string): string {
   const escaped = value.replace(/[+\-=&|><!(){}[\]^"~*?:\\/]/g, "\\$&");
   return `${field}:"${escaped}"`;
+}
+
+function scoped(tenant: string, extra: string): string {
+  if (extra === "*") return tenant;
+  const { text, balanced } = outsideQuotes(extra);
+  if (!balanced || !parenthesesBalanced(text)) {
+    throw new Error("A telemetry filter must have balanced quotes and parentheses so it cannot escape its tenant");
+  }
+  if (text.includes("'")) {
+    throw new Error("A telemetry filter cannot use single quotes outside a quoted term, because they can hide parentheses from the tenant guard");
+  }
+  return `${tenant} AND (${extra})`;
 }
 
 export function quickwitTenantQuery(
@@ -9,12 +23,12 @@ export function quickwitTenantQuery(
   extra = "*",
 ): string {
   const tenant = `${quickwitTerm("org_id", orgId)} AND ${quickwitTerm("project_id", projectId)}`;
-  return extra === "*" ? tenant : `${tenant} AND (${extra})`;
+  return scoped(tenant, extra);
 }
 
 export function quickwitOrgQuery(orgId: string, extra = "*"): string {
   const tenant = quickwitTerm("org_id", orgId);
-  return extra === "*" ? tenant : `${tenant} AND (${extra})`;
+  return scoped(tenant, extra);
 }
 
 export function quickwitTimestamp(value: string): number {

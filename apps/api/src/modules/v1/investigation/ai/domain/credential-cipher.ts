@@ -9,6 +9,7 @@ import { aiEncryptionUnavailable, CredentialDecryptError } from "./ai.errors";
 
 const KEY_ENV = "SOONWHY_PII_ENCRYPTION_KEY";
 const IV_BYTES = 12;
+const AUTH_TAG_BYTES = 16;
 
 export class CredentialCipher {
   private static readonly logger = new Logger(CredentialCipher.name);
@@ -43,7 +44,7 @@ export class CredentialCipher {
   encrypt(value: string): string {
     const key = this.requireKey();
     const iv = randomBytes(IV_BYTES);
-    const cipher = createCipheriv("aes-256-gcm", key, iv);
+    const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: AUTH_TAG_BYTES });
     const data = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
     return [
       iv.toString("base64"),
@@ -65,6 +66,7 @@ export class CredentialCipher {
         "aes-256-gcm",
         key,
         Buffer.from(iv, "base64"),
+        { authTagLength: AUTH_TAG_BYTES },
       );
       decipher.setAuthTag(Buffer.from(authTag, "base64"));
       return Buffer.concat([
