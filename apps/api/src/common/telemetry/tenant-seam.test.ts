@@ -8,6 +8,8 @@ const PLATFORM_LEVEL = [
   "modules/v1/telemetry/pipeline-lag/application/pipeline-lag.service.ts",
   "modules/v1/telemetry/retention/application/retention-policies.service.ts",
   "modules/v1/telemetry/index-health/application/index-health.service.ts",
+  "modules/v1/telemetry/erasure/application/telemetry-erasure.service.ts",
+  "modules/v1/telemetry/erasure/domain/erasure.query.ts",
 ];
 
 function sourceFiles(dir: string): string[] {
