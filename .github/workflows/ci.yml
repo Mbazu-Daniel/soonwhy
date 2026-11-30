@@ -72,6 +72,8 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://soonwhy:soonwhy@localhost:5433/soonwhy_test
       REDIS_TEST_URL: redis://localhost:6380
+      QUICKWIT_URL: http://localhost:7280
+      RUN_QUICKWIT_TESTS: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -86,10 +88,21 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build workspace dependencies
         run: pnpm build:deps
+      - name: Start Quickwit
+        run: |
+          docker run -d --name quickwit -p 7280:7280 quickwit/quickwit:0.9.3 run
+          for attempt in $(seq 1 30); do
+            curl -fsS http://localhost:7280/health/readyz && exit 0
+            sleep 2
+          done
+          docker logs quickwit
+          exit 1
       - name: Database integration tests
         run: pnpm --filter @soonwhy/backend test:integration
       - name: Ingest integration tests
         run: pnpm --filter @soonwhy/ingest test:integration
+      - name: SDK collector tests against real Redis, BullMQ and ws
+        run: pnpm --filter @soonwhy/node exec vitest run src/node/real-services.integration.test.ts
 
   ui-smoke:
     runs-on: ubuntu-latest

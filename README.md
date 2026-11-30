@@ -56,6 +56,7 @@ process.once("SIGTERM", async () => {
 - `endpoint` defaults to `https://ingest-soonwhy.oktopals.com/v1`. For a local stack use `http://localhost:3002/v1`. The SDK appends `/traces`, `/logs` or `/metrics`.
 - Uncaught exceptions and unhandled rejections are captured automatically.
 - Other languages: send OTLP/HTTP to the ingest URL with the header `Authorization: Bearer <project API key>`. The dashboard's onboarding page shows ready-made snippets for Python, Go and others.
+- OTLP over gRPC: ingest also listens for OTLP/gRPC on port `4317` (set `INGEST_GRPC_PORT` to change it, or `0` to turn it off). Point any OpenTelemetry exporter at `http://<ingest-host>:4317` and send the same key as gRPC metadata, for example `OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer <project API key>`. Rate-limit and capacity rejections come back as `UNAVAILABLE` so exporters retry. Your proxy must pass HTTP/2 (h2c) through to the port; the compose files do not publish it to the host.
 - Per-package options are in `sdk/*/README.md` (local only).
 
 ## Environment variables
