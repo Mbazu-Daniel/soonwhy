@@ -8,3 +8,6 @@ export const MAX_PROPAGATION_EXAMPLES = 3;
 export const SKEW_TOLERANCE_MS = 100;
 export const MAX_ORPHAN_RATIO = 0.4;
 export const MAX_ESCAPED_RATIO = 0.25;
+
+export const CONFIDENCE_HIGH_MIN_COVERAGE = 0.5;
+export const CONFIDENCE_MEDIUM_MIN_COVERAGE = 0.25;

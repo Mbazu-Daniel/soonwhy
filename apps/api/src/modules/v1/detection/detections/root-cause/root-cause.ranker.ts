@@ -1,6 +1,6 @@
 import { CandidateGenerator } from './root-cause.candidates';
 import { SignalExtractor } from './root-cause.signals';
-import { confidenceTier, lowerTier } from './root-cause.confidence';
+import { confidenceTierWithCoverage, lowerTier } from './root-cause.confidence';
 import { correctClockSkew } from './root-cause.clock-skew';
 import { traceIntegrityLimitation } from './root-cause.trace-integrity';
 import { loadedTooFewTraces, traceLoadLimitation } from './root-cause.trace-load';
@@ -46,13 +46,15 @@ export class RootCauseRanker {
 
       const { score, availableSignals } = calculateScoreWithMissingSignals(scores, weights);
 
+      const evidenceCoverage = weightedCoverage(availableSignals, weights);
+      const tier = confidenceTierWithCoverage(score, evidenceCoverage);
       rankedCandidates.push({
         ...candidate,
         score,
         signalScores: scores,
         signalEvidence: evidence,
-        evidenceCoverage: weightedCoverage(availableSignals, weights),
-        confidence: dropTier ? lowerTier(confidenceTier(score)) : confidenceTier(score),
+        evidenceCoverage,
+        confidence: dropTier ? lowerTier(tier) : tier,
         limitations: this.calculateLimitations(scores, availableSignals),
       });
     }

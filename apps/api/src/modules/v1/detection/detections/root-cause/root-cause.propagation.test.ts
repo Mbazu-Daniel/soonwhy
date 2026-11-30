@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RootCauseRanker } from "./root-cause.ranker";
+import { analyzeErrorPropagation } from "./root-cause.propagation";
 import type { TraceSpan } from "./root-cause.ranker.types";
 
 const ranker = new RootCauseRanker();
@@ -122,5 +123,21 @@ describe("structural error propagation", () => {
     const { evidence } = propagation([chain()], "C");
     expect(evidence).not.toHaveProperty("downstreamErrorsFollow");
     expect(evidence).not.toHaveProperty("firstErrorTimestamp");
+  });
+});
+
+describe("error propagation on malformed parent chains", () => {
+  const cyclic = () => [span("x", "a", "p1", true), span("p1", "b", "p2", true), span("p2", "c", "p1", true)];
+  const healthy = (n: number) => [span(`r${n}`, "gw", undefined, true, 0, `h${n}`), span(`o${n}`, "a", `r${n}`, true, 0, `h${n}`)];
+
+  it("terminates and drops the signal when every error trace has a parent cycle", () => {
+    expect(analyzeErrorPropagation("a", [cyclic()])).toBeUndefined();
+  });
+
+  it("counts a parent cycle as inconclusive and credits no ancestors from it", () => {
+    const result = analyzeErrorPropagation("a", [cyclic(), healthy(1), healthy(2)]);
+    expect(result?.evidence.inconclusiveTraces).toBe(1);
+    expect(result?.evidence.originTraces).toBe(2);
+    expect(result?.evidence.propagatedTo).toEqual(["gw"]);
   });
 });

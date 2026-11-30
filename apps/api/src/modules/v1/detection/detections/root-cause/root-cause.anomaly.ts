@@ -21,7 +21,7 @@ export function deviationOf(finding: Finding): Deviation | undefined {
       ? { percent: SATURATED_DEVIATION_PERCENT, baselineZero: true }
       : { percent: 0, baselineZero: false };
   }
-  return { percent: ((observedValue - baselineValue) / baselineValue) * FULL_PERCENT, baselineZero: false };
+  return { percent: ((observedValue - baselineValue) / Math.abs(baselineValue)) * FULL_PERCENT, baselineZero: false };
 }
 
 function anomalyScoreOf(finding: Finding): number | undefined {
