@@ -102,7 +102,7 @@ export function createOpenTelemetryRuntime(
     sampler: createSampler(options),
   });
 
-  return { sdk, exporter };
+  return { sdk, exporter, resource: resource as OTelRuntime["resource"] };
 }
 
 function bodyCaptureFor(options: ResolvedNodeSdkOptions): BodyCaptureOptions | undefined {

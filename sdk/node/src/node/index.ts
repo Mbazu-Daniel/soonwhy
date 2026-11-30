@@ -19,3 +19,18 @@ export type {
 } from "./http-errors.types.js";
 export { enableSourceMaps } from "./source-maps.js";
 export { collectInstalledPackages, collectProductionPackages } from "./dependencies.js";
+export { monitorQueue } from "./queues.js";
+export { QUEUE_JOBS_METRIC } from "./queues.constants.js";
+export type { QueueLike, QueueMonitor, QueueMonitorOptions } from "./queues.types.js";
+export { monitorWorker } from "./workers.js";
+export { JOB_DURATION_METRIC, JOB_FAILED_EVENT, JOB_WAIT_METRIC } from "./queues.constants.js";
+export type { JobLike, WorkerLike, WorkerMonitorOptions } from "./queues.types.js";
+export { monitorWebSocketServer } from "./websockets.js";
+export type { SocketLike, WebSocketMonitorOptions, WebSocketServerLike } from "./websockets.types.js";
+export { monitorRedis } from "./redis.js";
+export { REDIS_SLOWLOG_EVENT } from "./redis.constants.js";
+export type { RedisLike, RedisMonitor, RedisMonitorOptions } from "./redis.types.js";
+export { monitorPostgres } from "./postgres.js";
+export type { PostgresLike, PostgresMonitor, PostgresMonitorOptions } from "./postgres.types.js";
+export { collectSourceMaps, uploadSourceMaps } from "./sourcemaps.js";
+export type { SourceMapUploadOptions, SourceMapUploadResult } from "./sourcemaps.types.js";

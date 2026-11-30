@@ -1,14 +1,13 @@
 import { resolveNodeOptions } from "./config.js";
 import { type ResolvedNodeSdkOptions } from "./config.types.js";
 import { createOpenTelemetryRuntime } from "./instrumentation.js";
-import { TelemetryBatcher } from "../batcher.js";
-import { HttpTelemetryTransport } from "../transport.js";
+import { createOtelSignals } from "./otel-signals.js";
+import { toErrorLog } from "../otlp.js";
 import { ShutdownHandlers } from "../shutdown.js";
 import { UncaughtErrorHandlers } from "./uncaught.js";
 import { withActiveTrace } from "./trace-context.js";
 import { enableSourceMaps } from "./source-maps.js";
 import { reportDependencies } from "./dependencies.js";
-import type { ResolvedOptions } from "../config.types.js";
 import type { NodeSdk, NodeSdkOptions } from "./types.js";
 import type { FlushResult, SdkStats } from "../types.js";
 
@@ -20,8 +19,7 @@ export class Client implements NodeSdk {
   private readonly exporter: ReturnType<
     typeof createOpenTelemetryRuntime
   >["exporter"];
-  private readonly batcher: TelemetryBatcher;
-  private readonly interval: ReturnType<typeof setInterval> | undefined;
+  private readonly signals: ReturnType<typeof createOtelSignals>;
   private started = false;
   private closed = false;
   private shuttingDown: Promise<void> | undefined;
@@ -35,25 +33,7 @@ export class Client implements NodeSdk {
     this.sdk = runtime.sdk;
     this.exporter = runtime.exporter;
 
-    const batcherOptions = this.options as ResolvedOptions;
-    this.batcher = new TelemetryBatcher(
-      batcherOptions,
-      {
-        serviceName: options.serviceName,
-        serviceVersion: options.serviceVersion,
-        deploymentEnvironment: options.environment,
-        attributes: {
-          ...options.resourceAttributes,
-          ...options.attributes,
-        },
-      },
-      new HttpTelemetryTransport(batcherOptions),
-    );
-
-    this.interval =
-      this.options.flushIntervalMs > 0
-        ? setInterval(() => void this.flush(), this.options.flushIntervalMs)
-        : undefined;
+    this.signals = createOtelSignals(this.options, runtime.resource);
 
     if (this.options.registerShutdownHandlers) this.registerShutdownHandlers();
     if (this.options.captureUncaughtErrors) this.registerUncaughtHandlers();
@@ -80,33 +60,33 @@ export class Client implements NodeSdk {
   }
 
   captureLog(input: Parameters<NodeSdk["captureLog"]>[0]): void {
-    if (!this.closed) this.batcher.captureLog(withActiveTrace(input));
+    if (!this.closed) this.signals.captureLog(withActiveTrace(input));
   }
 
   captureError(input: Parameters<NodeSdk["captureError"]>[0]): void {
-    if (!this.closed) this.batcher.captureError(withActiveTrace(input));
+    if (!this.closed) this.signals.captureLog(toErrorLog(withActiveTrace(input)));
   }
 
   captureMetric(input: Parameters<NodeSdk["captureMetric"]>[0]): void {
-    if (!this.closed) this.batcher.captureMetric(input);
+    if (!this.closed) this.signals.captureMetric(input);
   }
 
   flush(): Promise<FlushResult> {
-    return this.batcher.flush();
+    return this.signals.flush();
   }
 
   async close(): Promise<FlushResult> {
     if (this.closed) return { sent: 0, dropped: 0 };
     this.closed = true;
-    if (this.interval) clearInterval(this.interval);
     this.removeShutdownHandlers();
     this.uncaughtHandlers.removeAll();
 
-    const result = await this.batcher.flush();
+    const result = await this.signals.flush();
 
     if (this.started) {
       await this.sdk.shutdown();
       await this.exporter.shutdown();
+      await this.signals.shutdown();
     }
 
     this.started = false;
@@ -130,7 +110,7 @@ export class Client implements NodeSdk {
   }
 
   getStats(): SdkStats {
-    return this.batcher.getStats();
+    return this.signals.getStats();
   }
 
   private registerShutdownHandlers(): void {
