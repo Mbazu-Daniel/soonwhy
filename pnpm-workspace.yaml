@@ -9,6 +9,7 @@ allowBuilds:
   protobufjs: true
   '@swc/core': true
   workerd: true
+  msgpackr-extract: false
 
 peerDependencyRules:
   ignoreMissing:
