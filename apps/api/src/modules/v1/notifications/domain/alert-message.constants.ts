@@ -6,6 +6,12 @@ export const METRIC_PRESENTATION: Record<string, MetricPresentation> = {
   "http.server.request.duration.p95": { label: "Slow request latency (p95)", unit: " ms", decimals: 0 },
   "http.server.request.duration.p99": { label: "Tail latency (p99)", unit: " ms", decimals: 0 },
   "http.server.request.count": { label: "Request count", unit: " requests", decimals: 0 },
+  "bullmq.queue.waiting": { label: "Queue waiting jobs", unit: " jobs", decimals: 0 },
+  "bullmq.queue.failed": { label: "Queue failed jobs", unit: " jobs", decimals: 0 },
+  "redis.memory.percent": { label: "Redis memory used", unit: "%", decimals: 0 },
+  "redis.hit_rate": { label: "Redis hit rate", unit: "%", decimals: 0 },
+  "postgres.locks.waiting": { label: "Postgres locks waiting", unit: " locks", decimals: 0 },
+  "postgres.connections.percent": { label: "Postgres connections used", unit: "%", decimals: 0 },
   "host.metrics.sample.count": { label: "Host samples received", unit: " samples", decimals: 0 },
 };
 

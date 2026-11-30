@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { atMetricPath, hostSampleValues, metricValues } from "./alert-metric-values";
-import { HOST_SAMPLE_COUNT_METRIC } from "../domain/alert-metric-values.constants";
+import { atMetricPath, hostSampleValues, metricValues, postgresValues, queueValues, redisValues } from "./alert-metric-values";
+import { HOST_SAMPLE_COUNT_METRIC, POSTGRES_ALERT_METRICS, QUEUE_FAILED_METRIC, QUEUE_WAITING_METRIC, REDIS_ALERT_METRICS } from "../domain/alert-metric-values.constants";
 import { MetricsRepository } from "../../telemetry/metrics/infrastructure/metrics.repository";
 import { NotificationService } from "./notification.service";
 import { IncidentsService } from "../../detection/incidents/application/incidents.service";
@@ -312,6 +312,18 @@ export class AlertEvaluationService {
     try {
       if (metric === HOST_SAMPLE_COUNT_METRIC) {
         return atMetricPath(metric, hostSampleValues(await this.metricsRepository.countHostSamples({ orgId, projectId, from, to })));
+      }
+      if (metric === QUEUE_WAITING_METRIC || metric === QUEUE_FAILED_METRIC) {
+        const queues = await this.metricsRepository.queryQueueMetrics({ orgId, projectId, from, to, interval: "1m" });
+        return atMetricPath(metric, queueValues(metric, queues));
+      }
+      if (REDIS_ALERT_METRICS.includes(metric)) {
+        const instances = await this.metricsRepository.queryRedis({ orgId, projectId, from, to, interval: "1m" });
+        return atMetricPath(metric, redisValues(metric, instances));
+      }
+      if (POSTGRES_ALERT_METRICS.includes(metric)) {
+        const instances = await this.metricsRepository.queryPostgres({ orgId, projectId, from, to, interval: "1m" });
+        return atMetricPath(metric, postgresValues(metric, instances));
       }
       const buckets = await this.metricsRepository.queryMetrics({
         orgId,

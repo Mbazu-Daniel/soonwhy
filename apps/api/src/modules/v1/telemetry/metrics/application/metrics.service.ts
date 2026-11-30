@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { MetricsRepository } from "../infrastructure/metrics.repository";
-import { GetMetricPercentilesInput, GetMetricsInput, GetSummaryInput } from "../domain/dto";
+import { DEFAULT_EXEMPLAR_LIMIT } from "../domain/exemplars.constants";
+import { GetMetricExemplarsInput, GetMetricPercentilesInput, GetMetricsInput, GetSummaryInput } from "../domain/dto";
 import { summarize } from "../domain/request-summary";
 
 @Injectable()
@@ -40,6 +41,18 @@ export class MetricsService {
     return summarize(raw);
   }
 
+  async getMetricExemplars(orgId: string, input: GetMetricExemplarsInput) {
+    return this.metricsRepository.queryMetricExemplars({
+      orgId,
+      projectId: input.projectId,
+      metricName: input.metricName,
+      from: input.from ?? new Date(0).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+      service: input.service,
+      limit: input.limit ?? DEFAULT_EXEMPLAR_LIMIT,
+    });
+  }
+
   async getMetricPercentiles(orgId: string, input: GetMetricPercentilesInput) {
     return this.metricsRepository.queryMetricPercentiles({
       orgId,
@@ -66,5 +79,92 @@ export class MetricsService {
     return {
       buckets,
     };
+  }
+
+  async getQueueMetrics(
+    orgId: string,
+    input: { projectId: string; from?: string; to?: string; interval?: string },
+  ) {
+    const queues = await this.metricsRepository.queryQueueMetrics({
+      orgId,
+      projectId: input.projectId,
+      from: input.from ?? new Date(Date.now() - 3600000).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+      interval: input.interval ?? "5m",
+    });
+
+    return { queues };
+  }
+
+  async getFailedJobs(
+    orgId: string,
+    input: { projectId: string; queue?: string; from?: string; to?: string; limit?: number },
+  ) {
+    const jobs = await this.metricsRepository.queryFailedJobs({
+      orgId,
+      projectId: input.projectId,
+      from: input.from ?? new Date(Date.now() - 86_400_000).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+      limit: input.limit ?? 50,
+      ...(input.queue ? { queue: input.queue } : {}),
+    });
+
+    return { jobs };
+  }
+
+  async getWebSocketMetrics(
+    orgId: string,
+    input: { projectId: string; from?: string; to?: string; interval?: string },
+  ) {
+    const servers = await this.metricsRepository.queryWebSockets({
+      orgId,
+      projectId: input.projectId,
+      from: input.from ?? new Date(Date.now() - 3600000).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+      interval: input.interval ?? "5m",
+    });
+
+    return { servers };
+  }
+
+  async getRedisMetrics(
+    orgId: string,
+    input: { projectId: string; from?: string; to?: string; interval?: string },
+  ) {
+    const from = input.from ?? new Date(Date.now() - 3600000).toISOString();
+    const to = input.to ?? new Date().toISOString();
+    const [instances, slowCommands] = await Promise.all([
+      this.metricsRepository.queryRedis({ orgId, projectId: input.projectId, from, to, interval: input.interval ?? "5m" }),
+      this.metricsRepository.querySlowCommands({ orgId, projectId: input.projectId, from, to, limit: 20 }),
+    ]);
+
+    return { instances, slowCommands };
+  }
+
+  async getDatabaseMetrics(
+    orgId: string,
+    input: { projectId: string; from?: string; to?: string },
+  ) {
+    return this.metricsRepository.queryDatabase({
+      orgId,
+      projectId: input.projectId,
+      from: input.from ?? new Date(Date.now() - 3600000).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+    });
+  }
+
+  async getPostgresMetrics(
+    orgId: string,
+    input: { projectId: string; from?: string; to?: string; interval?: string },
+  ) {
+    const instances = await this.metricsRepository.queryPostgres({
+      orgId,
+      projectId: input.projectId,
+      from: input.from ?? new Date(Date.now() - 3600000).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+      interval: input.interval ?? "5m",
+    });
+
+    return { instances };
   }
 }

@@ -1,0 +1,3 @@
+export const DEFAULT_EXEMPLAR_LIMIT = 20;
+export const MAX_EXEMPLAR_LIMIT = 100;
+export const EXEMPLAR_SOURCE_POINTS = 1000;

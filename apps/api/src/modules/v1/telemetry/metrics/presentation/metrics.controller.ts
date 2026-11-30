@@ -6,13 +6,21 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { MetricsService } from "../application/metrics.service";
-import { getMetricPercentilesSchema, getMetricsSchema, getSummarySchema } from "../domain/dto";
+import { getMetricExemplarsSchema, getMetricPercentilesSchema, getMetricsSchema, getSummarySchema } from "../domain/dto";
 import {
   CurrentOrg,
   OrgContext,
 } from "../../../../../common/decorators/current-org.decorator";
 import { TenantGuard } from "../../../../../common/middleware/tenant-context.guard";
 import { z } from "zod";
+
+const failedJobsSchema = z.object({
+  projectId: z.string().min(1),
+  queue: z.string().min(1).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
 
 const hostMetricsSchema = z.object({
   projectId: z.string().min(1),
@@ -57,6 +65,16 @@ export class MetricsController {
     return this.metricsService.getMetricPercentiles(org.orgId, parsed.data);
   }
 
+  @Get("exemplars")
+  async getMetricExemplars(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = getMetricExemplarsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getMetricExemplars(org.orgId, parsed.data);
+  }
+
   @Get("host")
   async getHostMetrics(
     @CurrentOrg() org: OrgContext,
@@ -65,5 +83,65 @@ export class MetricsController {
     const parsed = hostMetricsSchema.safeParse(query);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
     return this.metricsService.getHostMetrics(org.orgId, parsed.data);
+  }
+
+  @Get("queues")
+  async getQueueMetrics(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = hostMetricsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getQueueMetrics(org.orgId, parsed.data);
+  }
+
+  @Get("queues/failed-jobs")
+  async getFailedJobs(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = failedJobsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getFailedJobs(org.orgId, parsed.data);
+  }
+
+  @Get("websockets")
+  async getWebSocketMetrics(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = hostMetricsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getWebSocketMetrics(org.orgId, parsed.data);
+  }
+
+  @Get("redis")
+  async getRedisMetrics(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = hostMetricsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getRedisMetrics(org.orgId, parsed.data);
+  }
+
+  @Get("database")
+  async getDatabaseMetrics(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = hostMetricsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getDatabaseMetrics(org.orgId, parsed.data);
+  }
+
+  @Get("postgres")
+  async getPostgresMetrics(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = hostMetricsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getPostgresMetrics(org.orgId, parsed.data);
   }
 }
