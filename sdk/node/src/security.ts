@@ -32,7 +32,9 @@ function sanitizeValue(
       : value;
   if (depth >= MAX_DEPTH) return "[TRUNCATED]";
   if (Array.isArray(value))
-    return value.map((item) => sanitizeValue(key, item, options, depth + 1));
+    return value
+      .slice(0, options.maxAttributeCount)
+      .map((item) => sanitizeValue(key, item, options, depth + 1));
   if (value && typeof value === "object")
     return Object.fromEntries(
       Object.entries(value)

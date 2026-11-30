@@ -71,7 +71,11 @@ export class Client implements SoonwhyClient {
   }
 
   private registerShutdownHandlers(): void {
-    this.shutdownHandlers.register(() => void this.close());
+    this.shutdownHandlers.register((signal) => {
+      void this.close().finally(() => {
+        if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+      });
+    });
   }
 
   private removeShutdownHandlers(): void {

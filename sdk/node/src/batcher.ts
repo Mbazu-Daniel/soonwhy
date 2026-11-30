@@ -1,4 +1,5 @@
 import type { ResolvedOptions } from "./config.types.js";
+import { MAX_DRAIN_ROUNDS, MAX_QUEUED_BATCHES } from "./config.constants.js";
 import { SDK_VERSION } from "./version.js";
 import { toErrorLog, toLogsPayload, toMetricsPayload } from "./otlp.js";
 import type {
@@ -24,6 +25,7 @@ export class TelemetryBatcher {
   ) {}
 
   captureLog(input: LogInput): void {
+    if (this.isFull()) return this.drop();
     this.logs.push({ ...input, timestamp: input.timestamp ?? Date.now() });
     this.scheduleFlushIfFull();
   }
@@ -33,13 +35,13 @@ export class TelemetryBatcher {
   }
 
   captureMetric(input: MetricInput): void {
+    if (this.isFull()) return this.drop();
     this.metrics.push(input);
     this.scheduleFlushIfFull();
   }
 
-  async flush(): Promise<FlushResult> {
-    if (this.pendingFlush) return this.pendingFlush;
-    this.pendingFlush = this.flushInternal().finally(() => {
+  flush(): Promise<FlushResult> {
+    this.pendingFlush ??= this.drain().finally(() => {
       this.pendingFlush = undefined;
     });
     return this.pendingFlush;
@@ -51,6 +53,29 @@ export class TelemetryBatcher {
       sent: this.sent,
       dropped: this.dropped,
     };
+  }
+
+  private queued(): number {
+    return this.logs.length + this.metrics.length;
+  }
+
+  private isFull(): boolean {
+    return this.queued() >= this.options.batchSize * MAX_QUEUED_BATCHES;
+  }
+
+  private drop(): void {
+    this.dropped += 1;
+  }
+
+  private async drain(): Promise<FlushResult> {
+    const total = { sent: 0, dropped: 0 };
+    for (let round = 0; round < MAX_DRAIN_ROUNDS; round += 1) {
+      const result = await this.flushInternal();
+      total.sent += result.sent;
+      total.dropped += result.dropped;
+      if (this.queued() === 0) break;
+    }
+    return total;
   }
 
   private async flushInternal(): Promise<FlushResult> {
@@ -89,7 +114,6 @@ export class TelemetryBatcher {
   }
 
   private scheduleFlushIfFull(): void {
-    if (this.logs.length + this.metrics.length >= this.options.batchSize)
-      void this.flush();
+    if (this.queued() >= this.options.batchSize) void this.flush();
   }
 }
