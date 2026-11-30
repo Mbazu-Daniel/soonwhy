@@ -31,6 +31,16 @@ export function resolveOptions(options: SoonwhyOptions): ResolvedOptions {
     throw new Error("Soonwhy timeoutMs must be a positive number");
   }
 
+  const maxAttributeCount = options.maxAttributeCount ?? DEFAULT_SECURITY_OPTIONS.maxAttributeCount;
+  if (!Number.isInteger(maxAttributeCount) || maxAttributeCount < 0) {
+    throw new Error("Soonwhy maxAttributeCount must be a non-negative integer");
+  }
+
+  const maxAttributeValueLength = options.maxAttributeValueLength ?? DEFAULT_SECURITY_OPTIONS.maxAttributeValueLength;
+  if (!Number.isInteger(maxAttributeValueLength) || maxAttributeValueLength < 0) {
+    throw new Error("Soonwhy maxAttributeValueLength must be a non-negative integer");
+  }
+
   return {
     apiKey: options.apiKey,
     endpoint,
@@ -44,11 +54,8 @@ export function resolveOptions(options: SoonwhyOptions): ResolvedOptions {
       options.sleep ??
       ((delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs))),
     redactSensitiveData: true,
-    maxAttributeCount:
-      options.maxAttributeCount ?? DEFAULT_SECURITY_OPTIONS.maxAttributeCount,
-    maxAttributeValueLength:
-      options.maxAttributeValueLength ??
-      DEFAULT_SECURITY_OPTIONS.maxAttributeValueLength,
+    maxAttributeCount,
+    maxAttributeValueLength,
   };
 }
 

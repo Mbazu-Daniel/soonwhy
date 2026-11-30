@@ -52,6 +52,12 @@ export function resolveNodeOptions(
   const redactSensitiveData = true;
   const maxAttributeCount = options.maxAttributeCount ?? 100;
   const maxAttributeValueLength = options.maxAttributeValueLength ?? 4096;
+  if (!Number.isInteger(maxAttributeCount) || maxAttributeCount < 0) {
+    throw new Error("Soonwhy Node SDK maxAttributeCount must be a non-negative integer");
+  }
+  if (!Number.isInteger(maxAttributeValueLength) || maxAttributeValueLength < 0) {
+    throw new Error("Soonwhy Node SDK maxAttributeValueLength must be a non-negative integer");
+  }
 
   const sampling = resolveSampling(options.sampling);
 
