@@ -112,8 +112,8 @@ describe("OrganizationsService", () => {
 
     it("deletes an existing organization", async () => {
       const { service, repository } = build();
-      await service.deleteOrganization("o1");
-      expect(repository.deleteOrganization).toHaveBeenCalledWith("o1");
+      await service.deleteOrganization("o1", "u1");
+      expect(repository.deleteOrganization).toHaveBeenCalledWith("o1", "u1");
     });
   });
 

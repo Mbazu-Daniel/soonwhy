@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../../../../common/db";
 import { findInvitationByPublicId } from "../../../../../common/db/find-invitation-by-public-id";
-import { invitations, members, organizations } from "../../../../../common/db/schema";
+import { invitations, members, organizations, telemetryErasures } from "../../../../../common/db/schema";
+import { erasureNotBefore } from "../../../telemetry/erasure/domain/erasure.rules";
 
 @Injectable()
 export class OrganizationsRepository {
@@ -30,13 +32,21 @@ export class OrganizationsRepository {
     return updated;
   }
 
-  async deleteOrganization(id: string) {
-    const [deleted] = await db
-      .update(organizations)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(and(eq(organizations.id, id), isNull(organizations.deletedAt)))
-      .returning();
-    return deleted;
+  async deleteOrganization(id: string, requestedBy?: string) {
+    return db.transaction(async (tx) => {
+      const now = new Date();
+      const [deleted] = await tx
+        .update(organizations)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(and(eq(organizations.id, id), isNull(organizations.deletedAt)))
+        .returning();
+      if (!deleted) return deleted;
+      await tx
+        .insert(telemetryErasures)
+        .values({ id: randomUUID(), orgId: id, requestedBy: requestedBy ?? null, requestedAt: now, notBefore: erasureNotBefore(now), nextAttemptAt: now })
+        .onConflictDoNothing();
+      return deleted;
+    });
   }
 
   async getActiveOrganizationIds(ids: string[]) {

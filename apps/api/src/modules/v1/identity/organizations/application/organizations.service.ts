@@ -103,12 +103,12 @@ export class OrganizationsService {
     return this.organizationsRepository.updateOrganization(id, input);
   }
 
-  async deleteOrganization(id: string) {
+  async deleteOrganization(id: string, requestedBy?: string) {
     const org = await this.organizationsRepository.getOrganizationById(id);
     if (!org) {
       throw new NotFoundException("Organization not found");
     }
-    return this.organizationsRepository.deleteOrganization(id);
+    return this.organizationsRepository.deleteOrganization(id, requestedBy);
   }
 
   async addMemberToOrganization(

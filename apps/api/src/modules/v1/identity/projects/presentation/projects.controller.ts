@@ -22,6 +22,10 @@ import {
   CurrentOrg,
   OrgContext,
 } from "../../../../../common/decorators/current-org.decorator";
+import { CurrentUser } from "../../../../../common/decorators/current-user.decorator";
+import { recordAuditEvent } from "../../../../../common/audit-logs";
+import { ERASURE_AUDIT } from "../../../telemetry/erasure/domain/erasure.constants";
+import { erasureNotBefore } from "../../../telemetry/erasure/domain/erasure.rules";
 import { TenantGuard } from "../../../../../common/middleware/tenant-context.guard";
 
 function assertCanManageProjects(org: OrgContext): void {
@@ -84,8 +88,17 @@ export class ProjectsController {
   }
 
   @Delete(":id")
-  async deleteProject(@CurrentOrg() org: OrgContext, @Param("id") id: string) {
+  async deleteProject(
+    @CurrentOrg() org: OrgContext,
+    @CurrentUser("id") userId: string | null,
+    @Param("id") id: string,
+  ) {
     assertCanManageProjects(org);
-    return this.projectsService.deleteProject(id, org.orgId);
+    const deleted = await this.projectsService.deleteProject(id, org.orgId, userId ?? undefined);
+    if (deleted) {
+      await recordAuditEvent({ userId: userId ?? undefined, organizationId: org.orgId, action: "project.delete", metadata: { projectId: id } });
+      await recordAuditEvent({ userId: userId ?? undefined, organizationId: org.orgId, action: ERASURE_AUDIT.requested, metadata: { projectId: id, erasesFrom: erasureNotBefore(new Date()).toISOString() } });
+    }
+    return deleted;
   }
 }
