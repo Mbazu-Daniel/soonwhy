@@ -1,0 +1,12 @@
+export const QUERY_SORTS = ["total", "calls", "average", "p95", "slowest"] as const;
+export const DEFAULT_SORT = "total";
+export const DEFAULT_LIMIT = 25;
+export const MAX_LIMIT = 100;
+export const GROUPS_FETCHED = 200;
+export const DEFAULT_WINDOW_MS = 60 * 60 * 1000;
+export const CALLER_LIMIT = 10;
+export const SLOWEST_TRACE_LIMIT = 10;
+export const ERROR_STATUS_CODE = 2;
+export const PERCENTS = [50, 95, 99];
+export const DATABASE_SPANS_FILTER = "dependencyType:database AND dbQueryFingerprint:*";
+export const FINGERPRINT_PATTERN = /^[a-f0-9]{16,128}$/;
