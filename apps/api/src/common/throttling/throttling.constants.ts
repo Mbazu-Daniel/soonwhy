@@ -22,6 +22,8 @@ export const THROTTLER_OPTIONS: ThrottlerModuleOptions = {
   errorMessage: "Too many requests",
 };
 
+export const ADDRESS_CEILING_MULTIPLIER = 20;
+
 export const ANONYMOUS_PATH = /\/(auth|public)(\/|\?|$)/;
 
 export const AUTH_THROTTLE = {

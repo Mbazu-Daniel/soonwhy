@@ -17,6 +17,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { AppModule } from "./app.module";
 import { APP_CREATE_OPTIONS } from "./common/app-options";
+import { parseTrustProxy } from "./common/trust-proxy";
 import { MetricsInterceptor } from "./common/telemetry/metrics.interceptor";
 import { GlobalExceptionFilter } from "./common";
 import { ensureQuickwitIndexes } from "./common/quickwit/ensure-indexes";
@@ -43,7 +44,7 @@ async function bootstrap() {
   assertRateLimitNotDisabledInProduction();
   const app = await NestFactory.create<NestNodeApplication>(
     AppModule,
-    new NodeAdapter(),
+    new NodeAdapter({ trustProxy: parseTrustProxy(process.env.TRUST_PROXY) }),
     APP_CREATE_OPTIONS,
   );
 
