@@ -32,10 +32,16 @@ function isAnonymousRoute(request: ThrottleRequest): boolean {
   return ANONYMOUS_PATH.test(request.originalUrl ?? request.url ?? "");
 }
 
+function addressOf(request: ThrottleRequest): string {
+  return request.ip ?? request.socket?.remoteAddress ?? "unknown";
+}
+
 export function resolveThrottleTracker(request: ThrottleRequest): string {
   const credential = isAnonymousRoute(request) ? undefined : credentialOf(request);
   if (credential) return `credential:${fingerprint(credential)}`;
+  return `address:${addressOf(request)}`;
+}
 
-  const address = request.ip ?? request.socket?.remoteAddress ?? "unknown";
-  return `address:${address}`;
+export function resolveAddressCeilingTracker(request: ThrottleRequest): string {
+  return `ceiling:${addressOf(request)}`;
 }

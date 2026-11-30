@@ -106,6 +106,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
+      TRUST_PROXY: ${TRUST_PROXY:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       INGEST_URL: http://ingest:3002
       NATS_URL: nats://nats:4222
       NATS_STREAM_NAME: TELEMETRY
