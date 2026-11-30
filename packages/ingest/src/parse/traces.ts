@@ -1,5 +1,5 @@
 import { decodeAttributes } from "./attributes";
-import { nanoToMs } from "./time";
+import { spanDurationMs } from "./time";
 import type { OtlpSpanEvent, OtlpSpanLink, OtlpTracesPayload } from "./otlp.types";
 import { hexId, resourceFromAttributes } from "./types";
 import type { ParsedSpan, ParsedSpanEvent, ParsedSpanLink, ParseTracesResult } from "../interfaces";
@@ -69,7 +69,7 @@ export function parseTracesPayload(payload: OtlpTracesPayload): ParseTracesResul
             kind: span.kind || 0,
             startTimeUnixNano,
             endTimeUnixNano,
-            durationMs: nanoToMs(endTimeUnixNano) - nanoToMs(startTimeUnixNano),
+            durationMs: spanDurationMs(startTimeUnixNano, endTimeUnixNano),
             statusCode: normalizeStatusCode(status.code),
             statusMessage: status.message || "",
             resource: parsedResource,
