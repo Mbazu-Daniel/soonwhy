@@ -55,11 +55,11 @@ export class DlqRepository {
     const status = deadLetterQueue.replayStatus;
     const [stats] = await db
       .select({
-        total: sql<number>`count(*)`,
-        unreplayed: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.pending})`,
-        replaying: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.replaying})`,
-        successful: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.succeeded})`,
-        failed: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.failed})`,
+        total: sql<number>`count(*)::int`,
+        unreplayed: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.pending})::int`,
+        replaying: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.replaying})::int`,
+        successful: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.succeeded})::int`,
+        failed: sql<number>`count(*) filter (where ${status} = ${DLQ_REPLAY_STATUS.failed})::int`,
       })
       .from(deadLetterQueue)
       .where(inScope(scope));
