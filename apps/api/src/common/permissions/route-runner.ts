@@ -13,6 +13,10 @@ function stubService(): unknown {
   return stub;
 }
 
+const rejectingAuthenticator = {
+  authenticate: async () => ({ ok: false as const, reason: "missing" as const, message: "An API key is required" }),
+};
+
 function requestFor(caller: RouteCaller): Record<string, unknown> {
   return {
     headers: {},
@@ -30,7 +34,7 @@ function isRejection(error: unknown): boolean {
 async function passesGuards(route: WriteRoute, request: Record<string, unknown>): Promise<boolean> {
   const context = { switchToHttp: () => ({ getRequest: () => request }) } as never;
   for (const Guard of guardsFor(route)) {
-    const guard = new (Guard as new () => CanActivate)();
+    const guard = new (Guard as new (...dependencies: unknown[]) => CanActivate)(...Array.from({ length: Guard.length }, () => rejectingAuthenticator));
     try {
       if (!(await guard.canActivate(context))) return false;
     } catch (error) {

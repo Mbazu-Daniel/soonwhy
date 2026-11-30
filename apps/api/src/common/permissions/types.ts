@@ -9,7 +9,7 @@ export type WriteRoute = {
   path: string;
 };
 
-export type RoutePolicy = "admin" | "member" | "platform" | "public" | "unguarded";
+export type RoutePolicy = "admin" | "apikey" | "member" | "platform" | "public" | "unguarded";
 
 export type RouteOutcome = "rejected" | "allowed";
 

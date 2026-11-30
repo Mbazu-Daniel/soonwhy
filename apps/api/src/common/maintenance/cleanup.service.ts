@@ -9,6 +9,7 @@ import {
   idempotencyKeys,
   ingestEventReceipts,
   notificationLogs,
+  webhookAttempts,
 } from "../db/schema";
 import { CLEANUP_RETENTION_DAYS } from "./cleanup.types";
 import type { CleanupReport, CleanupTableResult } from "./cleanup.types";
@@ -41,6 +42,7 @@ export class CleanupService {
       this.removeIngestReceipts(now),
       this.removeDeadLetters(now),
       this.removeNotificationLogs(now),
+      this.removeWebhookAttempts(now),
       this.removeDetectionRuns(now),
       this.removeIdempotencyKeys(now),
     ]);
@@ -83,6 +85,17 @@ export class CleanupService {
           .delete(notificationLogs)
           .where(lt(notificationLogs.createdAt, cutoff(now, CLEANUP_RETENTION_DAYS.notificationLogs)))
           .returning({ id: notificationLogs.id }),
+    );
+  }
+
+  private async removeWebhookAttempts(now: Date): Promise<CleanupTableResult> {
+    return this.remove(
+      "webhook_attempts",
+      () =>
+        db
+          .delete(webhookAttempts)
+          .where(lt(webhookAttempts.createdAt, cutoff(now, CLEANUP_RETENTION_DAYS.webhookAttempts)))
+          .returning({ id: webhookAttempts.id }),
     );
   }
 
