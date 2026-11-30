@@ -162,6 +162,62 @@ export const DETECTOR_DEFINITIONS: readonly DetectorDefinition[] = [
     thresholdKeys: [],
   },
   {
+    key: "queue_degradation",
+    label: "Queue degradation",
+    description:
+      "Detects slow or failing queue publish and consume operations.",
+    thresholdKeys: [],
+  },
+  {
+    key: "queue_backlog",
+    label: "Queue backlog and failures",
+    description:
+      "Detects growing job backlogs and accumulating failed jobs from queue metrics.",
+    thresholdKeys: [],
+  },
+  {
+    key: "redis_pressure",
+    label: "Redis memory, evictions and hit rate",
+    description:
+      "Detects Redis nearing its memory limit, evicting keys or losing its hit rate, from monitorRedis metrics.",
+    thresholdKeys: [],
+  },
+  {
+    key: "postgres_pressure",
+    label: "Postgres locks, connections and lag",
+    description:
+      "Detects deadlocks, sustained lock waits, connections near max_connections, replica lag and long transactions, from monitorPostgres metrics.",
+    thresholdKeys: [],
+  },
+  {
+    key: "queue_throughput",
+    label: "Queue throughput",
+    description:
+      "Detects sharp drops or surges in queue operation rate.",
+    thresholdKeys: [],
+  },
+  {
+    key: "webhook_degradation",
+    label: "Webhook delivery",
+    description:
+      "Detects rising failure rates and slow outbound webhook deliveries.",
+    thresholdKeys: [],
+  },
+  {
+    key: "websocket_degradation",
+    label: "WebSocket health",
+    description:
+      "Detects abnormal disconnect spikes and rising socket errors.",
+    thresholdKeys: [],
+  },
+  {
+    key: "redis_degradation",
+    label: "Redis and cache degradation",
+    description:
+      "Detects slow or failing Redis and Memcached operations.",
+    thresholdKeys: [],
+  },
+  {
     key: "runtime_degradation",
     label: "Runtime degradation",
     description:
