@@ -18,6 +18,7 @@ export const CONTROLLER_POLICY: Record<string, RoutePolicy> = {
   OrganizationsController: "public",
   ProjectsController: "admin",
   ServiceAccountsController: "admin",
+  SourceMapsController: "apikey",
   StatusPageSubscriptionsController: "public",
 
   AIInvestigationController: "member",

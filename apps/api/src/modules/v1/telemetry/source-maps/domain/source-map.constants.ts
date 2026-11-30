@@ -1,0 +1,17 @@
+export const CHROME_FRAME_PATTERN = /^at\s+(?:(.*?)\s+\()?(.+?):(\d+):(\d+)\)?$/;
+export const BROWSER_FRAME_PATTERN = /^([^\s@]*)@(.+?):(\d+):(\d+)$/;
+export const ORIGIN_PATTERN = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/i;
+export const FILE_SCHEME_PATTERN = /^file:\/\//i;
+export const URL_SUFFIX_PATTERN = /[?#].*$/;
+export const LEADING_PATH_PATTERN = /^(?:~\/|\/)+/;
+export const BUNDLER_SCHEME_PATTERN = /^(?:webpack|turbopack|rollup|vite)(?:-internal)?:\/\/[^/]*\//i;
+export const RELATIVE_PREFIX_PATTERN = /^(?:\.{1,2}\/)+/;
+export const CONTEXT_LINES = 5;
+export const MAX_CONTEXT_LINE_LENGTH = 200;
+export const MAX_RESOLVED_FRAMES = 100;
+export const MAX_MAP_BYTES = 20 * 1024 * 1024;
+export const MAX_RELEASE_LENGTH = 200;
+export const MAX_UPLOAD_FILES = 20;
+export const SOURCEMAPS_WRITE_SCOPE = "sourcemaps:write";
+export const MAX_FILES_PER_RELEASE = 1000;
+export const MAX_MAPS_PER_RESOLVE = 25;

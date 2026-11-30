@@ -77,6 +77,16 @@ describe("write route permissions", () => {
     expect(accepted).toEqual([]);
   });
 
+  it("guards every API-key route and rejects a request that carries no key", async () => {
+    const keyRoutes = routesWith("apikey");
+    expect(keyRoutes.length).toBeGreaterThan(0);
+    for (const route of keyRoutes) {
+      expect(guardsFor(route).length, route.key).toBeGreaterThan(0);
+      expect(await runGuards(route, ANONYMOUS), route.key).toBe("rejected");
+      expect(await runGuards(route, MEMBER), route.key).toBe("rejected");
+    }
+  });
+
   it("lets a plain member through the guards on every member route", async () => {
     const refused: string[] = [];
     for (const route of routesWith("member")) {
