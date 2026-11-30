@@ -71,7 +71,7 @@ export function buildRcaEvidence(
       finding.type,
       finding.severity,
       finding.evidence,
-      (item) => item.kind !== "trace" && item.kind !== "recommendation",
+      (item) => item.kind !== "trace" && item.kind !== "recommendation" && item.kind !== "correlation",
     ),
   );
 

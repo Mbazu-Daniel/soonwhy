@@ -4,6 +4,8 @@ import { RcaPersistenceService } from "./rca.persistence";
 import { RcaService } from "./rca.service";
 import { decodeRcaBottleneck } from "../domain/rca.evidence";
 import { buildErrorRcaEvidence } from "../domain/rca.error-evidence";
+import { linkedCauseIds, withLinkedCauses } from "../domain/rca.cross-system";
+import type { CorrelatedBottleneck } from "../domain/detection.correlation.types";
 import {
   DatabaseRcaGovernanceSink,
   getRcaErrorCode,
@@ -30,7 +32,7 @@ export class RcaApiService {
   constructor(
     @Inject(RcaAnalysisRepository) private readonly repository: Pick<
       RcaAnalysisRepository,
-      "findFinding"
+      "findFinding" | "findFindingsByIds"
     >,
     @Inject(RcaService) private readonly rcaService: Pick<
       RcaService,
@@ -46,6 +48,23 @@ export class RcaApiService {
       "assertQuota" | "recordUsage"
     >,
   ) {}
+
+  private async withCrossSystem(
+    orgId: string,
+    projectId: string,
+    bottleneck: CorrelatedBottleneck,
+  ): Promise<CorrelatedBottleneck> {
+    try {
+      const latency = await this.repository.findFinding(orgId, projectId, bottleneck.latency.id);
+      const ids = linkedCauseIds(latency?.evidence ?? []);
+      if (ids.length === 0) return bottleneck;
+      const causes = await this.repository.findFindingsByIds(orgId, projectId, ids);
+      return withLinkedCauses(bottleneck, causes);
+    } catch (error) {
+      RcaApiService.logger.warn(`Analyzing without cross-system causes: ${error instanceof Error ? error.message : String(error)}`);
+      return bottleneck;
+    }
+  }
 
   describe(orgId: string) {
     return this.rcaService.describe(orgId);
@@ -79,7 +98,8 @@ export class RcaApiService {
       if (existing) return existing;
     }
 
-    const bottleneck = decodeRcaBottleneck(finding);
+    const decoded = decodeRcaBottleneck(finding);
+    const bottleneck = decoded ? await this.withCrossSystem(orgId, projectId, decoded) : null;
     const errorEvidence = bottleneck ? null : buildErrorRcaEvidence(finding);
     if (!bottleneck && !errorEvidence) {
       throw new NotFoundException(

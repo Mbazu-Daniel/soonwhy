@@ -111,7 +111,7 @@ async function cachedRuntimeMetrics(
     startTimestamp,
     endTimestamp,
     maxHits: 5000,
-    sortBy: ['timestamp'],
+    sortBy: ["timestamp:desc"],
   });
 
   return (result.hits ?? []).flatMap((hit) => {

@@ -743,7 +743,7 @@ async function cachedTraceDurations(
       startTimestamp,
       endTimestamp,
       maxHits: 5000,
-      sortBy: ['-duration'],
+      sortBy: ["duration:desc"],
     });
 
     const traces = new Map<string, { start: number; end: number }>();

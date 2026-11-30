@@ -95,7 +95,7 @@ interface GenerateHarness {
 
 function harness(input: GenerateHarness = {}) {
   const cred = input.credential ?? credential();
-  const repository = { findFinding: vi.fn().mockResolvedValue(finding()) };
+  const repository = { findFinding: vi.fn().mockResolvedValue(finding()), findFindingsByIds: vi.fn().mockResolvedValue([]) };
   const persistence = {
     findLatest: vi.fn().mockResolvedValue(null),
     list: vi.fn(),
@@ -145,12 +145,54 @@ function harness(input: GenerateHarness = {}) {
   };
 }
 
+describe("RcaApiService cross-system causes", () => {
+  const latencyRow = (id: string) => finding({
+    id,
+    type: "latency",
+    evidence: [{ kind: "correlation", label: "likely-cause", value: "Backlog", context: { findingId: "queue_1" } }],
+  });
+  const cause = finding({ id: "queue_1", serviceName: "worker", type: "queue_backlog", evidence: [{ kind: "metric", label: "queue-profile", value: 90 }] });
+
+  it("adds findings linked as likely causes of the latency finding to the analysis", async () => {
+    const h = harness();
+    h.repository.findFinding.mockImplementation(async (_org: string, _project: string, id: string) =>
+      id === "latency_1" ? latencyRow(id) : finding());
+    h.repository.findFindingsByIds.mockResolvedValue([cause]);
+
+    await h.service.generate("org_1", "project_1", "finding_1", true);
+
+    expect(h.repository.findFindingsByIds).toHaveBeenCalledWith("org_1", "project_1", ["queue_1"]);
+    const analyzed = h.orchestrator.analyze.mock.calls[0]![2];
+    expect(analyzed.supportingFindings.map((entry: { id: string; serviceName: string }) => [entry.id, entry.serviceName]))
+      .toContainEqual(["queue_1", "worker"]);
+  });
+
+  it("still analyzes when loading the causes fails", async () => {
+    const h = harness();
+    h.repository.findFinding.mockImplementation(async (_org: string, _project: string, id: string) =>
+      id === "latency_1" ? latencyRow(id) : finding());
+    h.repository.findFindingsByIds.mockRejectedValue(new Error("db down"));
+
+    await h.service.generate("org_1", "project_1", "finding_1", true);
+
+    expect(h.orchestrator.analyze).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not look up causes when the latency finding has no links", async () => {
+    const h = harness();
+
+    await h.service.generate("org_1", "project_1", "finding_1", true);
+
+    expect(h.repository.findFindingsByIds).not.toHaveBeenCalled();
+  });
+});
+
 describe("RcaApiService", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("returns an existing analysis without calling the provider", async () => {
     const existing = { id: "rca_1" };
-    const repository = { findFinding: vi.fn().mockResolvedValue(finding()) };
+    const repository = { findFinding: vi.fn().mockResolvedValue(finding()), findFindingsByIds: vi.fn().mockResolvedValue([]) };
     const persistence = {
       findLatest: vi.fn().mockResolvedValue(existing),
       list: vi.fn(),
@@ -175,7 +217,7 @@ describe("RcaApiService", () => {
 
   it("generates and persists an RCA when regeneration is requested", async () => {
     const persisted = { id: "rca_2", ...analysis() };
-    const repository = { findFinding: vi.fn().mockResolvedValue(finding()) };
+    const repository = { findFinding: vi.fn().mockResolvedValue(finding()), findFindingsByIds: vi.fn().mockResolvedValue([]) };
     const persistence = {
       findLatest: vi.fn().mockResolvedValue({ id: "rca_1" }),
       list: vi.fn(),
@@ -280,6 +322,7 @@ describe("RcaApiService", () => {
   it("rejects a non-bottleneck finding for RCA generation", async () => {
     const repository = {
       findFinding: vi.fn().mockResolvedValue(finding({ type: "latency" })),
+      findFindingsByIds: vi.fn().mockResolvedValue([]),
     };
     const persistence = {
       findLatest: vi.fn(),
@@ -303,7 +346,7 @@ describe("RcaApiService", () => {
   });
 
   it("preserves tenant isolation on reads", async () => {
-    const repository = { findFinding: vi.fn().mockResolvedValue(finding()) };
+    const repository = { findFinding: vi.fn().mockResolvedValue(finding()), findFindingsByIds: vi.fn().mockResolvedValue([]) };
     const persistence = {
       findLatest: vi.fn().mockResolvedValue({ id: "rca_1" }),
       list: vi.fn().mockResolvedValue([{ id: "rca_1" }]),
