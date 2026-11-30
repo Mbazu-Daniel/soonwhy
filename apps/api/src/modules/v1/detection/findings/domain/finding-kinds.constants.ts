@@ -90,6 +90,30 @@ export const FINDING_KINDS: Record<FindingType, { category: FindingCategory; rec
     category: "performance",
     recommendation: "The queue is backing up. Check consumer count, failing jobs and processing time. Scale consumers or fix the failing job.",
   },
+  queue_backlog: {
+    category: "performance",
+    recommendation: "A queue is backing up or failing more jobs. Check worker count, stuck jobs and the dependencies the jobs call, then scale workers or fix the failing job.",
+  },
+  redis_pressure: {
+    category: "performance",
+    recommendation: "Redis is short on memory, evicting keys, answering slowly or missing more lookups. Check the largest keys and TTLs, the eviction policy and maxmemory, and recent changes to what is cached.",
+  },
+  postgres_pressure: {
+    category: "performance",
+    recommendation: "Postgres has lock waits, deadlocks, too many connections, replica lag or a long open transaction. Find the blocking session in pg_stat_activity and fix the code path that holds locks or leaves transactions open.",
+  },
+  queue_throughput: {
+    category: "performance",
+    recommendation: "Queue traffic changed sharply. Compare producer and consumer volume, worker concurrency, consumer errors and recent deployments before changing queue settings.",
+  },
+  webhook_degradation: {
+    category: "performance",
+    recommendation: "Webhook deliveries are failing or slow. Check the receiving endpoint's status codes and health, confirm the URL and secret, and replay failed deliveries once it recovers.",
+  },
+  websocket_degradation: {
+    category: "performance",
+    recommendation: "WebSocket clients are disconnecting abnormally or sockets are erroring. Check proxy and load balancer idle timeouts, recent deploys or restarts, memory pressure and slow clients.",
+  },
   runtime_degradation: {
     category: "performance",
     recommendation: "The runtime is under pressure. Check memory growth, event-loop lag and garbage collection. Look for leaks and blocking work.",
