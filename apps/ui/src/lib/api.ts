@@ -67,7 +67,9 @@ async function send(path: string, options: RequestInit = {}): Promise<Response> 
   const res = await fetch(url, init);
 
   if (!res.ok) {
-    const body = await res.json().catch(() => ({ message: res.statusText }));
+    const parsed: unknown = await res.json().catch(() => undefined);
+    const body: ApiProblem & { message?: string } =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : { message: res.statusText };
 
     if (res.status === 401 && typeof window !== "undefined") {
       localStorage.removeItem("session_token");
