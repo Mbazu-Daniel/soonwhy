@@ -34,3 +34,11 @@ describe("providerMessageOf", () => {
     expect(out!.length).toBeLessThanOrEqual(241);
   });
 });
+
+describe("providerMessageOf on a cyclic cause chain", () => {
+  it("terminates and falls back to the error message", () => {
+    const error = new Error("boom") as Error & { cause?: unknown };
+    error.cause = error;
+    expect(providerMessageOf(error)).toBe("boom");
+  });
+});

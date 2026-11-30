@@ -52,10 +52,12 @@ export function errorTypeOf(source: ErrorLogSource): string {
   return "Error";
 }
 
+const escapeField = (field: string) => field.replace(/[\\|]/g, "\\$&");
+
 export function errorFingerprint(source: ErrorLogSource): string {
   const basis = [
-    source.service ?? "",
-    errorTypeOf(source),
+    escapeField(source.service ?? ""),
+    escapeField(errorTypeOf(source)),
     stackFingerprintBasis(source.stackTrace) ?? normalizeErrorMessage(source.message ?? ""),
   ].join("|");
   return createHash("sha1").update(basis).digest("hex").slice(0, FINGERPRINT_LENGTH);

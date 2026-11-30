@@ -1,3 +1,4 @@
+import { causeChain } from "../../../../../common/error-cause";
 import { BadGatewayException, HttpException, RequestTimeoutException, HttpStatus } from "@nestjs/common";
 import { Agent } from "@mastra/core/agent";
 import { noopLogger } from "@mastra/core/logger";
@@ -212,22 +213,12 @@ export class MastraRcaProvider {
 }
 
 function statusCodeOf(error: unknown): number | undefined {
-  let current: unknown = error;
-
-  while (current && typeof current === "object") {
-    const candidate = current as {
-      statusCode?: unknown;
-      status?: unknown;
-      cause?: unknown;
-    };
+  for (const link of causeChain(error)) {
+    const candidate = link as { statusCode?: unknown; status?: unknown };
     for (const value of [candidate.statusCode, candidate.status]) {
-      if (typeof value === "number" && value >= 100 && value <= 599) {
-        return value;
-      }
+      if (typeof value === "number" && value >= 100 && value <= 599) return value;
     }
-    current = candidate.cause;
   }
-
   return undefined;
 }
 

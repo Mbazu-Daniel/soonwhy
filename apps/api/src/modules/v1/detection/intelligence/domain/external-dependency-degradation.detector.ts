@@ -1,3 +1,4 @@
+import { joinCompositeKey, splitCompositeKey } from "../../../../../common/composite-key";
 import { createTelemetryIdentity } from "@soonwhy/shared";
 import { percentile } from './percentile';
 import type { ExternalDependencyTrace } from "./external-dependency-degradation.detector.types";
@@ -70,7 +71,7 @@ export function detectExternalDependencyDegradation(
 
     if (degradationSignals.length < 2) continue;
 
-    const [serviceName, dependencyType, dependencyName] = key.split("|");
+    const [serviceName, dependencyType, dependencyName] = splitCompositeKey(key);
     if (
       !serviceName ||
       !dependencyType ||
@@ -128,11 +129,11 @@ function groupByDependency(
   for (const sample of samples) {
     if (!sample.service || !sample.dependencyName || !sample.dependencyType)
       continue;
-    const key = [
+    const key = joinCompositeKey([
       sample.service,
       sample.dependencyType,
       sample.dependencyName,
-    ].join("|");
+    ]);
     const group = groups.get(key) ?? [];
     group.push(sample);
     groups.set(key, group);

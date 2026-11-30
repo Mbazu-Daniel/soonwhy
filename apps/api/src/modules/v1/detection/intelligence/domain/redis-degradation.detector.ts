@@ -1,3 +1,4 @@
+import { joinCompositeKey, splitCompositeKey } from "../../../../../common/composite-key";
 import { createTelemetryIdentity } from "@soonwhy/shared";
 import { percentile } from './percentile';
 import type { CacheType, CacheTrace, CacheCandidate, RedisTrace, RedisCandidate } from "./redis-degradation.detector.types";
@@ -65,7 +66,7 @@ export function detectCacheDegradation(
     if (degradationSignals.length < 2) continue;
 
     const [serviceName, dependencyName, cacheType, operationName] =
-      key.split("|");
+      splitCompositeKey(key);
     if (
       !serviceName ||
       !dependencyName ||
@@ -120,12 +121,12 @@ function groupByOperation(samples: CacheTrace[]): Map<string, CacheTrace[]> {
       sample.duration < 0
     )
       continue;
-    const key = [
+    const key = joinCompositeKey([
       sample.service,
       sample.dependencyName,
       sample.cacheType,
       sample.operationName ?? "",
-    ].join("|");
+    ]);
     const group = groups.get(key) ?? [];
     group.push(sample);
     groups.set(key, group);
