@@ -120,6 +120,34 @@
       "when": 1795880928969,
       "tag": "0016_dlq_replay_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795967328969,
+      "tag": "0017_webhook_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796053728969,
+      "tag": "0018_source_maps",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796053729969,
+      "tag": "0019_telemetry_erasures",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796053730969,
+      "tag": "0020_telemetry_erasure_projects",
+      "breakpoints": true
     }
   ]
 }
