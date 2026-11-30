@@ -160,10 +160,14 @@ export class SignalExtractor {
 
       if (matchingSpans.length === 0) continue;
 
-      const traceDuration = Math.max(...trace.map((s) => s.duration));
+      const traceDuration = trace.reduce((longest, s) => Math.max(longest, s.duration), 0);
+      if (!Number.isFinite(traceDuration) || traceDuration <= 0) continue;
       totalDuration += traceDuration;
 
-      const selfTimeMs = matchingSpans.reduce((sum, span) => sum + this.selfTime(span, trace), 0);
+      const selfTimeMs = Math.min(
+        traceDuration,
+        matchingSpans.reduce((sum, span) => sum + this.selfTime(span, trace), 0),
+      );
       totalSelfTime += selfTimeMs;
 
       const contributionPercent = selfTimeMs / traceDuration;

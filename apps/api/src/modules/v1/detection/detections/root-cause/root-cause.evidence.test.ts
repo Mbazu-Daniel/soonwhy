@@ -6,6 +6,8 @@ import type { RankingInput } from "./root-cause.ranker.types";
 
 type Finding = RankingInput["findings"][number];
 
+const ONLY_ANOMALY = { anomalySeverity: 1, graphPosition: 0, criticalPathContribution: 0, errorPropagation: 0 };
+
 const ranker = new RootCauseRanker();
 const NOW = "2026-01-01T00:00:00Z";
 
@@ -89,7 +91,7 @@ describe("evidence coverage is the share of signal weight that was measured", ()
 
 describe("confidence tiers", () => {
   const confidenceAt = (score: number) =>
-    candidateFor({ findings: [finding({ id: "f1", data: { anomalyScore: score } })] }).confidence;
+    candidateFor({ findings: [finding({ id: "f1", data: { anomalyScore: score } })], weights: ONLY_ANOMALY }).confidence;
 
   it("is high at 0.75 or more, medium at 0.5 or more, low below", () => {
     expect(confidenceAt(0.75)).toBe("high");
@@ -99,9 +101,35 @@ describe("confidence tiers", () => {
   });
 
   it("reports the top candidate's tier for the whole result and low when there are none", () => {
-    const result = ranker.rank({ findings: [finding({ id: "f1", data: { anomalyScore: 0.9 } })] });
+    const result = ranker.rank({ findings: [finding({ id: "f1", data: { anomalyScore: 0.9 } })], weights: ONLY_ANOMALY });
     expect(result.confidence).toBe("high");
     expect(ranker.rank({ findings: [] }).confidence).toBe("low");
+  });
+});
+
+describe("confidence is capped by how much of the evidence was measured", () => {
+  const strong = [finding({ id: "f1", data: { anomalyScore: 0.95 } })];
+
+  it("never reports high when only the anomaly signal (30% of the weight) was available", () => {
+    const result = ranker.rank({ findings: strong });
+    expect(result.candidates[0]!.score).toBeGreaterThanOrEqual(0.75);
+    expect(result.candidates[0]!.evidenceCoverage).toBeCloseTo(0.3);
+    expect(result.confidence).toBe("medium");
+  });
+
+  it("reports low when less than a quarter of the weight was measured", () => {
+    const weights = { anomalySeverity: 0.1, graphPosition: 0.4, criticalPathContribution: 0.3, errorPropagation: 0.2 };
+    expect(ranker.rank({ findings: strong, weights }).confidence).toBe("low");
+  });
+
+  it("allows high once at least half of the weight was measured", () => {
+    const weights = { anomalySeverity: 0.5, graphPosition: 0.2, criticalPathContribution: 0.2, errorPropagation: 0.1 };
+    expect(ranker.rank({ findings: strong, weights }).confidence).toBe("high");
+  });
+
+  it("never raises a low score because coverage is high", () => {
+    const weak = [finding({ id: "f1", data: { anomalyScore: 0.1 } })];
+    expect(ranker.rank({ findings: weak, weights: ONLY_ANOMALY }).confidence).toBe("low");
   });
 });
 
@@ -221,28 +249,28 @@ describe("a partial trace load is visible and lowers confidence", () => {
   const load = (loaded: number, failed: number, notFound: number) => ({ requested: loaded + failed + notFound, loaded, failed, notFound });
 
   it("adds no limitation and keeps the tier when every requested trace loaded", () => {
-    const result = ranker.rank({ findings: confident, traceLoad: load(20, 0, 0) });
+    const result = ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(20, 0, 0) });
     expect(result.limitations.some((text) => text.startsWith("Loaded"))).toBe(false);
     expect(result.confidence).toBe("high");
   });
 
   it("says how many loaded and how many failed", () => {
-    const result = ranker.rank({ findings: confident, traceLoad: load(14, 6, 0) });
+    const result = ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(14, 6, 0) });
     expect(result.limitations).toContain("Loaded 14 of 20 traces (6 failed)");
   });
 
   it("counts sampled-out traces separately from errors", () => {
-    const result = ranker.rank({ findings: confident, traceLoad: load(14, 4, 2) });
+    const result = ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(14, 4, 2) });
     expect(result.limitations).toContain("Loaded 14 of 20 traces (4 failed, 2 not found)");
-    expect(ranker.rank({ findings: confident, traceLoad: load(18, 0, 2) }).limitations).toContain("Loaded 18 of 20 traces (2 not found)");
+    expect(ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(18, 0, 2) }).limitations).toContain("Loaded 18 of 20 traces (2 not found)");
   });
 
   it("keeps the tier at exactly 70 percent loaded", () => {
-    expect(ranker.rank({ findings: confident, traceLoad: load(14, 6, 0) }).confidence).toBe("high");
+    expect(ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(14, 6, 0) }).confidence).toBe("high");
   });
 
   it("drops one tier when fewer than 70 percent loaded", () => {
-    const result = ranker.rank({ findings: confident, traceLoad: load(13, 7, 0) });
+    const result = ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(13, 7, 0) });
     expect(result.confidence).toBe("medium");
     expect(result.candidates[0]?.confidence).toBe("medium");
   });
@@ -255,13 +283,13 @@ describe("a partial trace load is visible and lowers confidence", () => {
   });
 
   it("reports an all-not-found load and treats it as low coverage", () => {
-    const result = ranker.rank({ findings: confident, traceLoad: load(0, 0, 3) });
+    const result = ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(0, 0, 3) });
     expect(result.limitations).toContain("Loaded 0 of 3 traces (3 not found)");
     expect(result.confidence).toBe("medium");
   });
 
   it("ignores a load that requested nothing", () => {
-    const result = ranker.rank({ findings: confident, traceLoad: load(0, 0, 0) });
+    const result = ranker.rank({ findings: confident, weights: ONLY_ANOMALY, traceLoad: load(0, 0, 0) });
     expect(result.confidence).toBe("high");
     expect(result.limitations.some((text) => text.startsWith("Loaded"))).toBe(false);
   });

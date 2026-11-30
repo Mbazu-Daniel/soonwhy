@@ -1,3 +1,4 @@
+import { joinCompositeKey } from "../../../../../common/composite-key";
 
 import { aggregateAnomalyData } from './root-cause.anomaly';
 import type {
@@ -55,7 +56,7 @@ export class CandidateGenerator {
     const anomalyData = aggregateAnomalyData(findings);
 
     return {
-      id: `candidate-${serviceName}-${Date.now()}`,
+      id: joinCompositeKey(["candidate", "service", serviceName]),
       serviceName,
       candidateType: 'service',
       findingIds: findings.map((f) => f.id),
@@ -75,7 +76,7 @@ export class CandidateGenerator {
     for (const finding of findings) {
       if (finding.operationName) {
         candidates.push({
-          id: `candidate-${finding.serviceName}-${finding.operationName}-${Date.now()}`,
+          id: joinCompositeKey(["candidate", "operation", finding.serviceName, finding.operationName, finding.id]),
           serviceName: finding.serviceName,
           operationName: finding.operationName,
           candidateType: 'operation',
@@ -98,9 +99,10 @@ export class CandidateGenerator {
   }
 
   private calculateTimeWindow(findings: Finding[]): { start: string; end: string } {
-    const timestamps = findings.map((f) => new Date(f.timestamp).getTime());
-    const start = new Date(Math.min(...timestamps)).toISOString();
-    const end = new Date(Math.max(...timestamps)).toISOString();
+    const timestamps = findings.map((f) => new Date(f.timestamp).getTime()).filter(Number.isFinite);
+    if (timestamps.length === 0) return { start: findings[0]!.timestamp, end: findings[0]!.timestamp };
+    const start = new Date(timestamps.reduce((a, b) => Math.min(a, b))).toISOString();
+    const end = new Date(timestamps.reduce((a, b) => Math.max(a, b))).toISOString();
     return { start, end };
   }
 

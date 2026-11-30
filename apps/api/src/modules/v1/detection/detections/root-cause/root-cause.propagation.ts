@@ -29,6 +29,19 @@ function hasDanglingParent(trace: TraceSpan[], facts: TraceFacts, service: strin
   );
 }
 
+function hasParentCycle(trace: TraceSpan[], facts: TraceFacts): boolean {
+  return trace.some((span) => {
+    const visited = new Set<string>([span.spanId]);
+    let parent = span.parentSpanId === undefined ? undefined : facts.byId.get(span.parentSpanId);
+    while (parent) {
+      if (visited.has(parent.spanId)) return true;
+      visited.add(parent.spanId);
+      parent = parent.parentSpanId === undefined ? undefined : facts.byId.get(parent.parentSpanId);
+    }
+    return false;
+  });
+}
+
 function isOrigin(span: TraceSpan, facts: TraceFacts): boolean {
   return Boolean(span.isError) && !(facts.childrenOf.get(span.spanId) ?? []).some((child) => child.isError);
 }
@@ -36,7 +49,9 @@ function isOrigin(span: TraceSpan, facts: TraceFacts): boolean {
 function erroringAncestorServices(origin: TraceSpan, facts: TraceFacts): string[] {
   const services: string[] = [];
   let parent = origin.parentSpanId ? facts.byId.get(origin.parentSpanId) : undefined;
-  while (parent?.isError) {
+  const visited = new Set<string>([origin.spanId]);
+  while (parent?.isError && !visited.has(parent.spanId)) {
+    visited.add(parent.spanId);
     services.push(parent.serviceName);
     parent = parent.parentSpanId ? facts.byId.get(parent.parentSpanId) : undefined;
   }
@@ -69,7 +84,7 @@ export function analyzeErrorPropagation(
 
   for (const trace of errorTraces) {
     const facts = factsOf(trace);
-    if (hasDanglingParent(trace, facts, service)) {
+    if (hasDanglingParent(trace, facts, service) || hasParentCycle(trace, facts)) {
       inconclusive++;
       continue;
     }

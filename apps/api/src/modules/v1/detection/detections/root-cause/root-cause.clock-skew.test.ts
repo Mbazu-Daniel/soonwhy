@@ -70,3 +70,29 @@ describe("clock skew correction", () => {
     expect(measureTraceIntegrity(traces).escapedRatio).toBeLessThan(0.1);
   });
 });
+
+describe("clock skew correction with calls in both directions", () => {
+  it("honours bounds from A→B and B→A together instead of taking the first edge", () => {
+    const trace = [
+      span("s0", "a", undefined, 400, 500),
+      span("s1", "b", "s0", 200, 200),
+      span("s2", "a", "s1", 400, 100),
+      span("s3", "a", "s1", 400, 100),
+    ];
+    expect(measureTraceIntegrity([trace]).escapedRatio).toBeGreaterThan(0.25);
+    const { traces } = correctClockSkew([trace]);
+    expect(measureTraceIntegrity(traces).escapedRatio).toBe(0);
+  });
+
+  it("nests a cycle of services whose midpoint offsets disagree", () => {
+    const trace = [
+      span("r", "a", undefined, 0, 1000),
+      span("b1", "b", "r", -300, 700),
+      span("c1", "c", "b1", -250, 500),
+      span("c2", "c", "r", -50, 900),
+      span("b2", "b", "c2", -250, 500),
+    ];
+    const { traces } = correctClockSkew([trace]);
+    expect(measureTraceIntegrity(traces).escapedRatio).toBeLessThanOrEqual(measureTraceIntegrity([trace]).escapedRatio);
+  });
+});
