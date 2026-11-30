@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from "@nestjs/common";
 import { connect, headers, NatsConnection, JetStreamClient, RetentionPolicy, AckPolicy, DeliverPolicy, StorageType } from "nats";
 import { requiredEnvInProduction } from "../env";
-import { NATS_DEFAULT_MAX_AGE_NS, resolveDuplicateWindowNs } from "./stream-config";
+import { isNatsNotFound, NATS_DEFAULT_MAX_AGE_NS, positiveNumberFromEnv, resolveDuplicateWindowNs } from "./stream-config";
 import type { NatsMessageHandler, NatsSubscriptionSnapshot, NatsConsumerSnapshot } from "./service.types";
 
 @Injectable()
@@ -14,17 +14,15 @@ export class NatsService implements OnModuleInit, OnModuleDestroy {
   private readonly config = {
     url: requiredEnvInProduction("NATS_URL", "nats://localhost:4222"),
     streamName: process.env.NATS_STREAM_NAME ?? "TELEMETRY",
-    maxBytes: Number(process.env.NATS_MAX_BYTES ?? 1024 * 1024 * 1024),
-    maxAgeNs: Number(process.env.NATS_MAX_AGE_NS ?? NATS_DEFAULT_MAX_AGE_NS),
+    maxBytes: positiveNumberFromEnv(process.env.NATS_MAX_BYTES, 1024 * 1024 * 1024),
+    maxAgeNs: positiveNumberFromEnv(process.env.NATS_MAX_AGE_NS, NATS_DEFAULT_MAX_AGE_NS),
     duplicateWindowNs: resolveDuplicateWindowNs(
       process.env.NATS_DUPLICATE_WINDOW_NS,
-      Number(process.env.NATS_MAX_AGE_NS ?? NATS_DEFAULT_MAX_AGE_NS),
+      positiveNumberFromEnv(process.env.NATS_MAX_AGE_NS, NATS_DEFAULT_MAX_AGE_NS),
     ),
-    maxAckPending: Number(process.env.NATS_MAX_ACK_PENDING ?? 1000),
-    ackWaitNs: Number(
-      process.env.NATS_ACK_WAIT_NS ?? 120 * 1_000_000_000,
-    ),
-    publishTimeoutMs: Number(process.env.NATS_PUBLISH_TIMEOUT_MS ?? 5000),
+    maxAckPending: positiveNumberFromEnv(process.env.NATS_MAX_ACK_PENDING, 1000),
+    ackWaitNs: positiveNumberFromEnv(process.env.NATS_ACK_WAIT_NS, 120 * 1_000_000_000),
+    publishTimeoutMs: positiveNumberFromEnv(process.env.NATS_PUBLISH_TIMEOUT_MS, 5000),
   };
 
   constructor() {
@@ -74,24 +72,11 @@ export class NatsService implements OnModuleInit, OnModuleDestroy {
 
   private async ensureStream() {
     const jsm = await this.connection!.jetstreamManager();
+    let info;
     try {
-      const info = await jsm.streams.info(this.config.streamName);
-      const subjects = info.config.subjects || [];
-      if (
-        !subjects.includes("ingest.>") ||
-        info.config.max_bytes !== this.config.maxBytes ||
-        info.config.max_age !== this.config.maxAgeNs ||
-        info.config.duplicate_window !== this.config.duplicateWindowNs
-      ) {
-        await jsm.streams.update(this.config.streamName, {
-          ...info.config,
-          subjects: [...new Set([...subjects, "ingest.>"])],
-          max_bytes: this.config.maxBytes,
-          max_age: this.config.maxAgeNs,
-          duplicate_window: this.config.duplicateWindowNs,
-        });
-      }
-    } catch {
+      info = await jsm.streams.info(this.config.streamName);
+    } catch (error) {
+      if (!isNatsNotFound(error)) throw error;
       await jsm.streams.add({
         name: this.config.streamName,
         subjects: ["ingest.>"],
@@ -100,6 +85,22 @@ export class NatsService implements OnModuleInit, OnModuleDestroy {
         max_age: this.config.maxAgeNs,
         duplicate_window: this.config.duplicateWindowNs,
         storage: StorageType.File,
+      });
+      return;
+    }
+    const subjects = info.config.subjects || [];
+    if (
+      !subjects.includes("ingest.>") ||
+      info.config.max_bytes !== this.config.maxBytes ||
+      info.config.max_age !== this.config.maxAgeNs ||
+      info.config.duplicate_window !== this.config.duplicateWindowNs
+    ) {
+      await jsm.streams.update(this.config.streamName, {
+        ...info.config,
+        subjects: [...new Set([...subjects, "ingest.>"])],
+        max_bytes: this.config.maxBytes,
+        max_age: this.config.maxAgeNs,
+        duplicate_window: this.config.duplicateWindowNs,
       });
     }
   }
@@ -208,18 +209,20 @@ export class NatsService implements OnModuleInit, OnModuleDestroy {
     });
 
     const jsm = await this.nc.jetstreamManager();
+    let existing;
     try {
-      const info = await jsm.consumers.info(
-        this.config.streamName,
-        consumerName,
-      );
-      if (info.config.max_ack_pending !== maxAckPending) {
+      existing = await jsm.consumers.info(this.config.streamName, consumerName);
+    } catch (error) {
+      if (!isNatsNotFound(error)) throw error;
+    }
+    if (existing) {
+      if (existing.config.max_ack_pending !== maxAckPending) {
         await jsm.consumers.update(this.config.streamName, consumerName, {
-          ...info.config,
+          ...existing.config,
           max_ack_pending: maxAckPending,
         });
       }
-    } catch {
+    } else {
       await jsm.consumers.add(this.config.streamName, {
         durable_name: consumerName,
         filter_subject: subject,

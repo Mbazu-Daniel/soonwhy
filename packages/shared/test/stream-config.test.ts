@@ -23,3 +23,22 @@ describe("resolveDuplicateWindowNs", () => {
     expect(resolveDuplicateWindowNs(undefined, 1_000_000_000)).toBe(1_000_000_000);
   });
 });
+
+import { isNatsNotFound, positiveNumberFromEnv } from "../src/nats/stream-config";
+
+describe("positiveNumberFromEnv", () => {
+  it.each([[undefined, 7], ["", 7], ["  ", 7], ["1g", 7], ["abc", 7], ["0", 7], ["-3", 7], ["Infinity", 7], ["42", 42], [" 2.5 ", 2.5]])("%j -> %j", (raw, expected) => {
+    expect(positiveNumberFromEnv(raw as string | undefined, 7)).toBe(expected);
+  });
+});
+
+describe("isNatsNotFound", () => {
+  it("recognises a missing stream or consumer and nothing else", () => {
+    expect(isNatsNotFound({ code: 404 })).toBe(true);
+    expect(isNatsNotFound({ apiError: () => ({ code: 404 }) })).toBe(true);
+    expect(isNatsNotFound(new Error("stream not found"))).toBe(true);
+    expect(isNatsNotFound(new Error("timeout"))).toBe(false);
+    expect(isNatsNotFound({ code: 503 })).toBe(false);
+    expect(isNatsNotFound(undefined)).toBe(false);
+  });
+});

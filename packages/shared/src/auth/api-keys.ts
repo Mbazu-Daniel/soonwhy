@@ -11,6 +11,7 @@ const KEY_CACHE_TTL_MS = 30_000;
 const UNKNOWN_KEY_CACHE_TTL_MS = 5_000;
 const LAST_USED_WRITE_INTERVAL_MS = 60_000;
 const KEY_CACHE_MAX_ENTRIES = 5_000;
+const UNKNOWN_KEY_CACHE_MAX_ENTRIES = 1_000;
 
 interface CachedKey {
   key: (ValidatedApiKey & { id: string; expiresAt: Date | null }) | undefined;
@@ -23,6 +24,7 @@ export class ApiKeyAuthenticator {
 
   private readonly logger = new Logger(ApiKeyAuthenticator.name);
   private readonly cache = new Map<string, CachedKey>();
+  private readonly unknownKeys = new Set<string>();
   private readonly lastUsedWrittenAt = new Map<string, number>();
 
   private hashKey(key: string): string {
@@ -102,9 +104,29 @@ export class ApiKeyAuthenticator {
         : undefined,
       validUntil: now + (usable ? KEY_CACHE_TTL_MS : UNKNOWN_KEY_CACHE_TTL_MS),
     };
-    if (this.cache.size >= KEY_CACHE_MAX_ENTRIES) this.cache.clear();
+    this.cache.delete(keyHash);
+    if (!entry.key) this.rememberUnknown(keyHash);
+    else this.evictOldest(this.cache, KEY_CACHE_MAX_ENTRIES, this.unknownKeys);
     this.cache.set(keyHash, entry);
     return entry;
+  }
+
+  private rememberUnknown(keyHash: string): void {
+    this.unknownKeys.delete(keyHash);
+    this.unknownKeys.add(keyHash);
+    while (this.unknownKeys.size > UNKNOWN_KEY_CACHE_MAX_ENTRIES) {
+      const oldest = this.unknownKeys.values().next().value as string;
+      this.unknownKeys.delete(oldest);
+      this.cache.delete(oldest);
+    }
+  }
+
+  private evictOldest(cache: Map<string, CachedKey>, max: number, unknown: Set<string>): void {
+    while (cache.size >= max) {
+      const oldest = cache.keys().next().value as string;
+      cache.delete(oldest);
+      unknown.delete(oldest);
+    }
   }
 
   private recordUse(keyId: string, now: number): void {

@@ -7,6 +7,13 @@ import {
 import { Redis } from "ioredis";
 import { requiredEnvInProduction } from "../env";
 
+const DEFAULT_RATE_LIMIT_PER_MINUTE = 10_000;
+
+export function parseRateLimit(raw: string | undefined): number {
+  const value = Number(raw?.trim());
+  return raw && Number.isInteger(value) && value > 0 ? value : DEFAULT_RATE_LIMIT_PER_MINUTE;
+}
+
 @Injectable()
 export class RateLimiter implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RateLimiter.name);
@@ -15,10 +22,7 @@ export class RateLimiter implements OnModuleInit, OnModuleDestroy {
   private connected = false;
 
   constructor() {
-    this.rateLimitPerMinute = parseInt(
-      process.env.RATE_LIMIT_PER_MINUTE || "10000",
-      10,
-    );
+    this.rateLimitPerMinute = parseRateLimit(process.env.RATE_LIMIT_PER_MINUTE);
     this.redis = new Redis(
       requiredEnvInProduction("REDIS_URL", "redis://localhost:6379"),
       {

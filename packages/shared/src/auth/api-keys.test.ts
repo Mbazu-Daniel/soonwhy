@@ -148,3 +148,25 @@ describe("ApiKeyAuthenticator.authenticate", () => {
     });
   });
 });
+
+describe("ApiKeyAuthenticator unknown-key cache", () => {
+  it("keeps valid keys cached while a flood of invalid keys is rejected", async () => {
+    const { db, selects } = stubDb(validRow);
+    const auth = new ApiKeyAuthenticator(db);
+    await auth.authenticate(BEARER);
+    const afterValid = selects.mock.calls.length;
+    const missing = stubDb(undefined);
+    const flood = new ApiKeyAuthenticator(missing.db);
+    for (let index = 0; index < 1500; index += 1) await flood.authenticate(`Bearer bad_${index}`);
+    expect(missing.selects.mock.calls.length).toBe(1500);
+    await auth.authenticate(BEARER);
+    expect(selects.mock.calls.length).toBe(afterValid);
+  });
+
+  it("bounds the cache of unknown keys", async () => {
+    const { db } = stubDb(undefined);
+    const auth = new ApiKeyAuthenticator(db);
+    for (let index = 0; index < 1500; index += 1) await auth.authenticate(`Bearer bad_${index}`);
+    expect((auth as unknown as { cache: Map<string, unknown> }).cache.size).toBeLessThanOrEqual(1000);
+  });
+});

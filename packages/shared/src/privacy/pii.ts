@@ -13,13 +13,31 @@ type GcmSivDecipher = Decipheriv & { setAuthTag(tag: Buffer): void };
 const PII_KEY_PATTERN =
   /(?<![a-z0-9])(email|e_?mail|mailaddr|phone|mobile|e164|fax|address|addr|street|city|zip|postal|country|credit(?:card|cardnum)|card[-_]?number|cardnumber|card[-_]?holder|cardholder|ccn|cardnum|pan|ssn|social|national[-_ ]?id|tax[-_ ]?id|passport|dob|dateofbirth|birthdate|birth|gender|account[-_. ]?(?:number|no|num)|bank[-_. ]?account|iban|routing[-_. ]?number|sort[-_. ]?code|first[-_ ]?name|last[-_ ]?name|surname|middle[-_ ]?name|full[-_ ]?name|fname|lname)(?![a-z0-9])/i;
 
-const PII_VALUE_PATTERNS = [
-  /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
-  /(?:\d[ -]?){12,18}\d/g,
-  /\b\d{3}-\d{2}-\d{4}\b/g,
-  /\+\d[\d\s().-]{7,}\d/g,
-  /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
+function luhnValid(digits: string): boolean {
+  let sum = 0;
+  for (let index = 0; index < digits.length; index += 1) {
+    let digit = Number(digits[digits.length - 1 - index]);
+    if (index % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
+}
+
+function looksLikeCardNumber(match: string): boolean {
+  const digits = match.replace(/\D/g, "");
+  return digits.length >= 13 && digits.length <= 19 && luhnValid(digits);
+}
+
+const PII_VALUE_PATTERNS: Array<{ pattern: RegExp; accept?: (match: string) => boolean }> = [
+  { pattern: /[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,10}[A-Za-z]{2,24}\b/g },
+  { pattern: /\beyJ[A-Za-z0-9_-]{8,2048}\.[A-Za-z0-9_-]{8,2048}\.[A-Za-z0-9_-]{8,2048}\b/g },
+  { pattern: /(?:\d[ -]?){12,18}\d/g, accept: looksLikeCardNumber },
+  { pattern: /\b\d{3}-\d{2}-\d{4}\b/g },
+  { pattern: /\+\d[\d\s().-]{7,24}\d/g },
+  { pattern: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g },
 ];
 
 const PREFIX = "pii:v1:";
@@ -50,9 +68,13 @@ export function isPiiKey(key: string | undefined): boolean {
 
 export function isPiiValue(value: string | undefined): boolean {
   if (!value) return false;
-  return PII_VALUE_PATTERNS.some((pattern) => {
-    pattern.lastIndex = 0;
-    return pattern.test(value);
+  return PII_VALUE_PATTERNS.some(({ pattern, accept }) => {
+    if (!accept) {
+      pattern.lastIndex = 0;
+      return pattern.test(value);
+    }
+    for (const match of value.matchAll(pattern)) if (accept(match[0])) return true;
+    return false;
   });
 }
 
@@ -93,9 +115,9 @@ export function decryptPii(payload: string): string {
 export function encryptPiiInText(text: string): string {
   if (!text) return text;
   let result = text;
-  for (const pattern of PII_VALUE_PATTERNS) {
+  for (const { pattern, accept } of PII_VALUE_PATTERNS) {
     pattern.lastIndex = 0;
-    result = result.replace(pattern, (match) => encryptPii(match));
+    result = result.replace(pattern, (match) => (accept && !accept(match) ? match : encryptPii(match)));
   }
   return result;
 }
