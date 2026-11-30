@@ -7,6 +7,8 @@ import { WINDOW_MS } from "../domain/detection.stage.constants";
 import { SERVER_ERROR_RANGE, errorCount, type DetectionFinding, type EndpointAggregations, type RequestSource } from '../domain/detection.types';
 import { searchTenant } from '../../../../../common/telemetry/tenant-search';
 
+import { endpointKey, parseEndpointKey } from '../domain/endpoint-key';
+
 type EndpointBucket = { key: string; latency: number; errorRate: number; doc_count: number };
 
 export async function detectEndpointSignals(
@@ -43,8 +45,9 @@ export async function detectEndpointSignals(
 
   for (const endpoint of currentEndpoints) {
     const baseline = baselineByEndpoint.get(endpoint.key);
-    const [serviceName, method, url] = endpoint.key.split('|');
-    if (!serviceName || !method || !url) continue;
+    const identity = parseEndpointKey(endpoint.key);
+    if (!identity) continue;
+    const { serviceName, method, url } = identity;
 
     const performance = evaluateEndpointPerformance(
       {
@@ -223,7 +226,7 @@ async function cachedEndpointBuckets(
         if (!methodBucket.key || latency <= 0) return [];
 
         return [{
-          key: serviceBucket.key + '|' + methodBucket.key + '|' + endpointBucket.key,
+          key: endpointKey({ serviceName: String(serviceBucket.key), method: String(methodBucket.key), url: String(endpointBucket.key) }),
           latency,
           errorRate: methodBucket.doc_count ? errors / methodBucket.doc_count : 0,
           doc_count: methodBucket.doc_count,

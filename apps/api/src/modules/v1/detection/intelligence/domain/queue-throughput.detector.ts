@@ -1,3 +1,4 @@
+import { joinCompositeKey, splitCompositeKey } from "../../../../../common/composite-key";
 import { createTelemetryIdentity } from "@soonwhy/shared";
 import type { QueueType, QueueOperationTrace, QueueThroughputCandidate } from "./queue-throughput.detector.types";
 
@@ -29,7 +30,7 @@ export function detectQueueThroughput(
       ((currentPerMinute - baselinePerMinute) / baselinePerMinute) * 100;
     if (Math.abs(changePercent) < REGRESSION_PERCENT) continue;
 
-    const [serviceName, queueType, queueName, operationName] = key.split("|");
+    const [serviceName, queueType, queueName, operationName] = splitCompositeKey(key);
     if (!serviceName || !queueName || !queueType || !isQueueType(queueType))
       continue;
 
@@ -81,12 +82,12 @@ function groupByQueue(
   for (const sample of samples) {
     if (!sample.service || !sample.queueName || !isQueueType(sample.queueType))
       continue;
-    const key = [
+    const key = joinCompositeKey([
       sample.service,
       sample.queueType,
       sample.queueName,
       sample.operationName ?? "",
-    ].join("|");
+    ]);
     const group = groups.get(key) ?? [];
     group.push(sample);
     groups.set(key, group);

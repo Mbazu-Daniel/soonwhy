@@ -1,3 +1,4 @@
+import { joinCompositeKey, splitCompositeKey } from "../../../../../common/composite-key";
 import { createTelemetryIdentity } from "@soonwhy/shared";
 import { percentile } from './percentile';
 import type { RuntimeFamily, RuntimeMetricSample, RuntimeCandidate } from "./runtime-degradation.detector.types";
@@ -15,7 +16,7 @@ export function detectRuntimeDegradation(
   for (const [key, samples] of currentGroups) {
     if (samples.length < MIN_SAMPLES) continue;
 
-    const [serviceName, metricName] = key.split("|");
+    const [serviceName, metricName] = splitCompositeKey(key);
     if (!serviceName || !metricName) continue;
 
     const spec = SPEC_BY_METRIC_NAME.get(metricName);
@@ -95,7 +96,7 @@ function groupByMetric(
       continue;
 
     const value = calibrate(sample.value, spec);
-    const key = sample.service + "|" + sample.name;
+    const key = joinCompositeKey([sample.service, sample.name]);
     const group = groups.get(key) ?? [];
     group.push({ ...sample, value });
     groups.set(key, group);

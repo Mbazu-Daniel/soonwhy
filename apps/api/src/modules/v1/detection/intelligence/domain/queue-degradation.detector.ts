@@ -1,3 +1,4 @@
+import { joinCompositeKey, splitCompositeKey } from "../../../../../common/composite-key";
 import { createTelemetryIdentity } from "@soonwhy/shared";
 import { percentile } from './percentile';
 import type { QueueType, QueueTrace, QueueCandidate } from "./queue-degradation.detector.types";
@@ -56,7 +57,7 @@ export function detectQueueDegradation(
     if (errorRate >= ERROR_RATE_THRESHOLD) degradationSignals.push("errors");
     if (degradationSignals.length < 2) continue;
 
-    const [serviceName, queueType, queueName, operationName] = key.split("|");
+    const [serviceName, queueType, queueName, operationName] = splitCompositeKey(key);
     if (!serviceName || !queueName || !queueType || !isQueueType(queueType))
       continue;
 
@@ -108,12 +109,12 @@ function groupByQueue(samples: QueueTrace[]): Map<string, QueueTrace[]> {
       sample.duration < 0
     )
       continue;
-    const key = [
+    const key = joinCompositeKey([
       sample.service,
       sample.queueType,
       sample.queueName,
       sample.operationName ?? "",
-    ].join("|");
+    ]);
     const group = groups.get(key) ?? [];
     group.push(sample);
     groups.set(key, group);
