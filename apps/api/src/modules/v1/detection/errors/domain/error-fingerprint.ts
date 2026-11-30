@@ -1,27 +1,13 @@
 import { createHash } from "node:crypto";
+import { normalizeErrorMessage as normalizeSharedErrorMessage } from "@soonwhy/shared";
 import { FINGERPRINT_LENGTH, MAX_MESSAGE_LENGTH } from "./error.constants";
 import type { ErrorLogSource } from "./error.types";
 import { stackFingerprintBasis } from "./stack-fingerprint";
 
 const PII_TOKEN_PATTERN = /pii:v1:[A-Za-z0-9_-]+/g;
-const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
-const LONG_HEX_PATTERN = /\b[0-9a-f]{16,}\b/gi;
-const QUERY_STRING_PATTERN = /(\/[^\s?]*)\?\S*/g;
-const NUMERIC_SEGMENT_PATTERN = /\/\d+(?=\/|\s|$)/g;
-const LONG_NUMBER_PATTERN = /\b\d{4,}\b/g;
-const WHITESPACE_PATTERN = /\s+/g;
 
 export function normalizeErrorMessage(message: string): string {
-  return message
-    .replace(PII_TOKEN_PATTERN, "<pii>")
-    .replace(QUERY_STRING_PATTERN, "$1")
-    .replace(UUID_PATTERN, "<id>")
-    .replace(LONG_HEX_PATTERN, "<id>")
-    .replace(NUMERIC_SEGMENT_PATTERN, "/:id")
-    .replace(LONG_NUMBER_PATTERN, "<n>")
-    .replace(WHITESPACE_PATTERN, " ")
-    .trim()
-    .slice(0, MAX_MESSAGE_LENGTH);
+  return normalizeSharedErrorMessage(message, MAX_MESSAGE_LENGTH);
 }
 
 export function maskPiiTokens(text: string): string {

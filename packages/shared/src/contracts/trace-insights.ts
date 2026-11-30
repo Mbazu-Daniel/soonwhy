@@ -3,6 +3,8 @@ export type TraceInsightKind =
   | "slow_dependency"
   | "sequential_calls"
   | "repeated_calls"
+  | "n_plus_one"
+  | "slow_child"
   | "error_origin";
 
 export type TraceInsightSeverity = "info" | "warning" | "critical";
@@ -14,6 +16,8 @@ export type TraceInsight = {
   detail: string;
   spanIds: string[];
   impactMs: number;
+  count?: number;
+  parentSpanId?: string;
 };
 
 export type CriticalPathStep = {
@@ -24,8 +28,18 @@ export type CriticalPathStep = {
   selfMs: number;
 };
 
+export type TraceContributions = {
+  databaseMs: number;
+  dependencyMs: number;
+  applicationMs: number;
+  databaseShare: number;
+  dependencyShare: number;
+};
+
 export type TraceInsights = {
   durationMs: number;
+  rootCount?: number;
   criticalPath: CriticalPathStep[];
+  contributions?: TraceContributions;
   findings: TraceInsight[];
 };
