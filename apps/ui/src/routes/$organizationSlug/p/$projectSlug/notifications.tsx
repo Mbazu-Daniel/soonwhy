@@ -9,6 +9,8 @@ import { QueryErrorState } from '~/components/query-error-state';
 import { api } from '~/lib/api';
 import { useProject } from '~/lib/project-context';
 import { EmptyProject } from '~/components/empty-state';
+import { WebhookHealth } from '~/components/notifications/webhook-health';
+import { ReplayButton } from '~/components/notifications/replay-button';
 
 export const Route = createFileRoute('/$organizationSlug/p/$projectSlug/notifications')({ component: NotificationsPage });
 
@@ -56,6 +58,7 @@ function NotificationsPage() {
 
   return (
     <div className="mx-auto w-full space-y-4">
+      <WebhookHealth projectId={projectId} />
       <div className="border border-[#242426] rounded-lg bg-[#0B0B0C] overflow-hidden">
         <table className="w-full text-sm text-left text-[#F6F6F6]">
           <thead className="text-xs text-[#989898] border-b border-[#242426] bg-[#0B0B0C]">
@@ -65,15 +68,16 @@ function NotificationsPage() {
               <th className="p-3">STATUS</th>
               <th className="p-3">INCIDENT</th>
               <th className="p-3">DETAIL</th>
+              <th className="p-3"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#242426]">
             {isLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
-                <tr key={i}><td className="p-3" colSpan={5}><Skeleton className="h-5" /></td></tr>
+                <tr key={i}><td className="p-3" colSpan={6}><Skeleton className="h-5" /></td></tr>
               ))
             ) : isError ? (
-              <tr><td colSpan={5} className="p-0"><QueryErrorState onRetry={() => void refetch()} /></td></tr>
+              <tr><td colSpan={6} className="p-0"><QueryErrorState onRetry={() => void refetch()} /></td></tr>
             ) : rows.length ? (
               rows.map((row) => (
                 <tr key={row.id} className="border-b border-[#242426] last:border-0 hover:bg-[#151517]/50">
@@ -97,11 +101,14 @@ function NotificationsPage() {
                       ? <span className="block max-w-[420px] truncate text-xs text-[#8A1C13]" title={row.error}>{row.error}</span>
                       : <span className="text-xs text-[#6E6E70]">—</span>}
                   </td>
+                  <td className="p-3 text-right">
+                    {row.status === 'failed' ? <ReplayButton projectId={projectId} logId={row.id} /> : null}
+                  </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={5} className="p-10 text-center">
+                <td colSpan={6} className="p-10 text-center">
                   <Bell className="mx-auto h-8 w-8 text-[#16931F]" />
                   <p className="mt-3 font-medium">No notifications yet</p>
                   <p className="mt-1 text-sm text-[#989898]">Alert deliveries will appear here once your channels fire.</p>

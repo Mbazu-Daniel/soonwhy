@@ -3,7 +3,7 @@ export type FindingType =
   | 'database_query' | 'database_n_plus_one' | 'database_query_volume' | 'database_error'
   | 'database_latency_contribution' | 'database_connection_pool' | 'database_timeout' | 'database_result_set'
   | 'database_connection_wait' | 'database_batch' | 'database_dependency_degradation'
-  | 'external_dependency_degradation' | 'redis_degradation' | 'queue_degradation' | 'runtime_degradation'
+  | 'external_dependency_degradation' | 'redis_degradation' | 'queue_degradation' | 'queue_backlog' | 'redis_pressure' | 'postgres_pressure' | 'queue_throughput' | 'webhook_degradation' | 'websocket_degradation' | 'runtime_degradation'
   | 'database_lock_contention' | 'seasonal_anomaly' | 'change_point' | 'auth_failure_spike' | 'secret_in_logs' | 'sensitive_data_exposure' | 'alert_rule' | 'performance';
 
 export type FindingStatus = 'open' | 'resolved' | 'ignored';

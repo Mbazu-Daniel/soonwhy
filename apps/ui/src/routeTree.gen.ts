@@ -40,16 +40,20 @@ import { Route as OrganizationSlugPProjectSlugRouteRouteImport } from './routes/
 import { Route as OrganizationSlugPProjectSlugIndexRouteImport } from './routes/$organizationSlug/p/$projectSlug/index'
 import { Route as OrganizationSlugPProjectSlugAlertsRouteImport } from './routes/$organizationSlug/p/$projectSlug/alerts'
 import { Route as OrganizationSlugPProjectSlugApiKeysRouteImport } from './routes/$organizationSlug/p/$projectSlug/api-keys'
+import { Route as OrganizationSlugPProjectSlugDatabaseRouteImport } from './routes/$organizationSlug/p/$projectSlug/database'
 import { Route as OrganizationSlugPProjectSlugErrorsRouteImport } from './routes/$organizationSlug/p/$projectSlug/errors'
 import { Route as OrganizationSlugPProjectSlugIncidentsRouteImport } from './routes/$organizationSlug/p/$projectSlug/incidents'
 import { Route as OrganizationSlugPProjectSlugIntelligenceRouteRouteImport } from './routes/$organizationSlug/p/$projectSlug/intelligence/route'
 import { Route as OrganizationSlugPProjectSlugLogsRouteImport } from './routes/$organizationSlug/p/$projectSlug/logs'
 import { Route as OrganizationSlugPProjectSlugMetricsRouteImport } from './routes/$organizationSlug/p/$projectSlug/metrics'
 import { Route as OrganizationSlugPProjectSlugNotificationsRouteImport } from './routes/$organizationSlug/p/$projectSlug/notifications'
+import { Route as OrganizationSlugPProjectSlugQueuesRouteImport } from './routes/$organizationSlug/p/$projectSlug/queues'
+import { Route as OrganizationSlugPProjectSlugRedisRouteImport } from './routes/$organizationSlug/p/$projectSlug/redis'
 import { Route as OrganizationSlugPProjectSlugServicesRouteImport } from './routes/$organizationSlug/p/$projectSlug/services'
 import { Route as OrganizationSlugPProjectSlugSettingsRouteImport } from './routes/$organizationSlug/p/$projectSlug/settings'
 import { Route as OrganizationSlugPProjectSlugSyntheticProbesRouteImport } from './routes/$organizationSlug/p/$projectSlug/synthetic-probes'
 import { Route as OrganizationSlugPProjectSlugTracesRouteImport } from './routes/$organizationSlug/p/$projectSlug/traces'
+import { Route as OrganizationSlugPProjectSlugWebsocketsRouteImport } from './routes/$organizationSlug/p/$projectSlug/websockets'
 import { Route as PublicStatusOrgSlugProjectSlugRouteImport } from './routes/public.status.$orgSlug.$projectSlug'
 import { Route as OrganizationSlugPProjectSlugErrorsIndexRouteImport } from './routes/$organizationSlug/p/$projectSlug/errors.index'
 import { Route as OrganizationSlugPProjectSlugErrorsFingerprintRouteImport } from './routes/$organizationSlug/p/$projectSlug/errors.$fingerprint'
@@ -229,6 +233,12 @@ const OrganizationSlugPProjectSlugApiKeysRoute =
     path: '/api-keys',
     getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
   } as any)
+const OrganizationSlugPProjectSlugDatabaseRoute =
+  OrganizationSlugPProjectSlugDatabaseRouteImport.update({
+    id: '/database',
+    path: '/database',
+    getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
+  } as any)
 const OrganizationSlugPProjectSlugErrorsRoute =
   OrganizationSlugPProjectSlugErrorsRouteImport.update({
     id: '/errors',
@@ -265,6 +275,18 @@ const OrganizationSlugPProjectSlugNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
   } as any)
+const OrganizationSlugPProjectSlugQueuesRoute =
+  OrganizationSlugPProjectSlugQueuesRouteImport.update({
+    id: '/queues',
+    path: '/queues',
+    getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
+  } as any)
+const OrganizationSlugPProjectSlugRedisRoute =
+  OrganizationSlugPProjectSlugRedisRouteImport.update({
+    id: '/redis',
+    path: '/redis',
+    getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
+  } as any)
 const OrganizationSlugPProjectSlugServicesRoute =
   OrganizationSlugPProjectSlugServicesRouteImport.update({
     id: '/services',
@@ -287,6 +309,12 @@ const OrganizationSlugPProjectSlugTracesRoute =
   OrganizationSlugPProjectSlugTracesRouteImport.update({
     id: '/traces',
     path: '/traces',
+    getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
+  } as any)
+const OrganizationSlugPProjectSlugWebsocketsRoute =
+  OrganizationSlugPProjectSlugWebsocketsRouteImport.update({
+    id: '/websockets',
+    path: '/websockets',
     getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
   } as any)
 const PublicStatusOrgSlugProjectSlugRoute =
@@ -388,15 +416,19 @@ export interface FileRoutesByFullPath {
   '/$organizationSlug/p/$projectSlug/intelligence': typeof OrganizationSlugPProjectSlugIntelligenceRouteRouteWithChildren
   '/$organizationSlug/p/$projectSlug/alerts': typeof OrganizationSlugPProjectSlugAlertsRoute
   '/$organizationSlug/p/$projectSlug/api-keys': typeof OrganizationSlugPProjectSlugApiKeysRoute
+  '/$organizationSlug/p/$projectSlug/database': typeof OrganizationSlugPProjectSlugDatabaseRoute
   '/$organizationSlug/p/$projectSlug/errors': typeof OrganizationSlugPProjectSlugErrorsRouteWithChildren
   '/$organizationSlug/p/$projectSlug/incidents': typeof OrganizationSlugPProjectSlugIncidentsRoute
   '/$organizationSlug/p/$projectSlug/logs': typeof OrganizationSlugPProjectSlugLogsRoute
   '/$organizationSlug/p/$projectSlug/metrics': typeof OrganizationSlugPProjectSlugMetricsRoute
   '/$organizationSlug/p/$projectSlug/notifications': typeof OrganizationSlugPProjectSlugNotificationsRoute
+  '/$organizationSlug/p/$projectSlug/queues': typeof OrganizationSlugPProjectSlugQueuesRoute
+  '/$organizationSlug/p/$projectSlug/redis': typeof OrganizationSlugPProjectSlugRedisRoute
   '/$organizationSlug/p/$projectSlug/services': typeof OrganizationSlugPProjectSlugServicesRoute
   '/$organizationSlug/p/$projectSlug/settings': typeof OrganizationSlugPProjectSlugSettingsRoute
   '/$organizationSlug/p/$projectSlug/synthetic-probes': typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   '/$organizationSlug/p/$projectSlug/traces': typeof OrganizationSlugPProjectSlugTracesRoute
+  '/$organizationSlug/p/$projectSlug/websockets': typeof OrganizationSlugPProjectSlugWebsocketsRoute
   '/public/status/$orgSlug/$projectSlug': typeof PublicStatusOrgSlugProjectSlugRoute
   '/$organizationSlug/p/$projectSlug/': typeof OrganizationSlugPProjectSlugIndexRoute
   '/$organizationSlug/p/$projectSlug/errors/$fingerprint': typeof OrganizationSlugPProjectSlugErrorsFingerprintRoute
@@ -439,14 +471,18 @@ export interface FileRoutesByTo {
   '/$organizationSlug': typeof OrganizationSlugIndexRoute
   '/$organizationSlug/p/$projectSlug/alerts': typeof OrganizationSlugPProjectSlugAlertsRoute
   '/$organizationSlug/p/$projectSlug/api-keys': typeof OrganizationSlugPProjectSlugApiKeysRoute
+  '/$organizationSlug/p/$projectSlug/database': typeof OrganizationSlugPProjectSlugDatabaseRoute
   '/$organizationSlug/p/$projectSlug/incidents': typeof OrganizationSlugPProjectSlugIncidentsRoute
   '/$organizationSlug/p/$projectSlug/logs': typeof OrganizationSlugPProjectSlugLogsRoute
   '/$organizationSlug/p/$projectSlug/metrics': typeof OrganizationSlugPProjectSlugMetricsRoute
   '/$organizationSlug/p/$projectSlug/notifications': typeof OrganizationSlugPProjectSlugNotificationsRoute
+  '/$organizationSlug/p/$projectSlug/queues': typeof OrganizationSlugPProjectSlugQueuesRoute
+  '/$organizationSlug/p/$projectSlug/redis': typeof OrganizationSlugPProjectSlugRedisRoute
   '/$organizationSlug/p/$projectSlug/services': typeof OrganizationSlugPProjectSlugServicesRoute
   '/$organizationSlug/p/$projectSlug/settings': typeof OrganizationSlugPProjectSlugSettingsRoute
   '/$organizationSlug/p/$projectSlug/synthetic-probes': typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   '/$organizationSlug/p/$projectSlug/traces': typeof OrganizationSlugPProjectSlugTracesRoute
+  '/$organizationSlug/p/$projectSlug/websockets': typeof OrganizationSlugPProjectSlugWebsocketsRoute
   '/public/status/$orgSlug/$projectSlug': typeof PublicStatusOrgSlugProjectSlugRoute
   '/$organizationSlug/p/$projectSlug': typeof OrganizationSlugPProjectSlugIndexRoute
   '/$organizationSlug/p/$projectSlug/errors/$fingerprint': typeof OrganizationSlugPProjectSlugErrorsFingerprintRoute
@@ -493,15 +529,19 @@ export interface FileRoutesById {
   '/$organizationSlug/p/$projectSlug/intelligence': typeof OrganizationSlugPProjectSlugIntelligenceRouteRouteWithChildren
   '/$organizationSlug/p/$projectSlug/alerts': typeof OrganizationSlugPProjectSlugAlertsRoute
   '/$organizationSlug/p/$projectSlug/api-keys': typeof OrganizationSlugPProjectSlugApiKeysRoute
+  '/$organizationSlug/p/$projectSlug/database': typeof OrganizationSlugPProjectSlugDatabaseRoute
   '/$organizationSlug/p/$projectSlug/errors': typeof OrganizationSlugPProjectSlugErrorsRouteWithChildren
   '/$organizationSlug/p/$projectSlug/incidents': typeof OrganizationSlugPProjectSlugIncidentsRoute
   '/$organizationSlug/p/$projectSlug/logs': typeof OrganizationSlugPProjectSlugLogsRoute
   '/$organizationSlug/p/$projectSlug/metrics': typeof OrganizationSlugPProjectSlugMetricsRoute
   '/$organizationSlug/p/$projectSlug/notifications': typeof OrganizationSlugPProjectSlugNotificationsRoute
+  '/$organizationSlug/p/$projectSlug/queues': typeof OrganizationSlugPProjectSlugQueuesRoute
+  '/$organizationSlug/p/$projectSlug/redis': typeof OrganizationSlugPProjectSlugRedisRoute
   '/$organizationSlug/p/$projectSlug/services': typeof OrganizationSlugPProjectSlugServicesRoute
   '/$organizationSlug/p/$projectSlug/settings': typeof OrganizationSlugPProjectSlugSettingsRoute
   '/$organizationSlug/p/$projectSlug/synthetic-probes': typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   '/$organizationSlug/p/$projectSlug/traces': typeof OrganizationSlugPProjectSlugTracesRoute
+  '/$organizationSlug/p/$projectSlug/websockets': typeof OrganizationSlugPProjectSlugWebsocketsRoute
   '/public/status/$orgSlug/$projectSlug': typeof PublicStatusOrgSlugProjectSlugRoute
   '/$organizationSlug/p/$projectSlug/': typeof OrganizationSlugPProjectSlugIndexRoute
   '/$organizationSlug/p/$projectSlug/errors/$fingerprint': typeof OrganizationSlugPProjectSlugErrorsFingerprintRoute
@@ -549,15 +589,19 @@ export interface FileRouteTypes {
     | '/$organizationSlug/p/$projectSlug/intelligence'
     | '/$organizationSlug/p/$projectSlug/alerts'
     | '/$organizationSlug/p/$projectSlug/api-keys'
+    | '/$organizationSlug/p/$projectSlug/database'
     | '/$organizationSlug/p/$projectSlug/errors'
     | '/$organizationSlug/p/$projectSlug/incidents'
     | '/$organizationSlug/p/$projectSlug/logs'
     | '/$organizationSlug/p/$projectSlug/metrics'
     | '/$organizationSlug/p/$projectSlug/notifications'
+    | '/$organizationSlug/p/$projectSlug/queues'
+    | '/$organizationSlug/p/$projectSlug/redis'
     | '/$organizationSlug/p/$projectSlug/services'
     | '/$organizationSlug/p/$projectSlug/settings'
     | '/$organizationSlug/p/$projectSlug/synthetic-probes'
     | '/$organizationSlug/p/$projectSlug/traces'
+    | '/$organizationSlug/p/$projectSlug/websockets'
     | '/public/status/$orgSlug/$projectSlug'
     | '/$organizationSlug/p/$projectSlug/'
     | '/$organizationSlug/p/$projectSlug/errors/$fingerprint'
@@ -600,14 +644,18 @@ export interface FileRouteTypes {
     | '/$organizationSlug'
     | '/$organizationSlug/p/$projectSlug/alerts'
     | '/$organizationSlug/p/$projectSlug/api-keys'
+    | '/$organizationSlug/p/$projectSlug/database'
     | '/$organizationSlug/p/$projectSlug/incidents'
     | '/$organizationSlug/p/$projectSlug/logs'
     | '/$organizationSlug/p/$projectSlug/metrics'
     | '/$organizationSlug/p/$projectSlug/notifications'
+    | '/$organizationSlug/p/$projectSlug/queues'
+    | '/$organizationSlug/p/$projectSlug/redis'
     | '/$organizationSlug/p/$projectSlug/services'
     | '/$organizationSlug/p/$projectSlug/settings'
     | '/$organizationSlug/p/$projectSlug/synthetic-probes'
     | '/$organizationSlug/p/$projectSlug/traces'
+    | '/$organizationSlug/p/$projectSlug/websockets'
     | '/public/status/$orgSlug/$projectSlug'
     | '/$organizationSlug/p/$projectSlug'
     | '/$organizationSlug/p/$projectSlug/errors/$fingerprint'
@@ -653,15 +701,19 @@ export interface FileRouteTypes {
     | '/$organizationSlug/p/$projectSlug/intelligence'
     | '/$organizationSlug/p/$projectSlug/alerts'
     | '/$organizationSlug/p/$projectSlug/api-keys'
+    | '/$organizationSlug/p/$projectSlug/database'
     | '/$organizationSlug/p/$projectSlug/errors'
     | '/$organizationSlug/p/$projectSlug/incidents'
     | '/$organizationSlug/p/$projectSlug/logs'
     | '/$organizationSlug/p/$projectSlug/metrics'
     | '/$organizationSlug/p/$projectSlug/notifications'
+    | '/$organizationSlug/p/$projectSlug/queues'
+    | '/$organizationSlug/p/$projectSlug/redis'
     | '/$organizationSlug/p/$projectSlug/services'
     | '/$organizationSlug/p/$projectSlug/settings'
     | '/$organizationSlug/p/$projectSlug/synthetic-probes'
     | '/$organizationSlug/p/$projectSlug/traces'
+    | '/$organizationSlug/p/$projectSlug/websockets'
     | '/public/status/$orgSlug/$projectSlug'
     | '/$organizationSlug/p/$projectSlug/'
     | '/$organizationSlug/p/$projectSlug/errors/$fingerprint'
@@ -911,6 +963,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizationSlugPProjectSlugApiKeysRouteImport
       parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
     }
+    '/$organizationSlug/p/$projectSlug/database': {
+      id: '/$organizationSlug/p/$projectSlug/database'
+      path: '/database'
+      fullPath: '/$organizationSlug/p/$projectSlug/database'
+      preLoaderRoute: typeof OrganizationSlugPProjectSlugDatabaseRouteImport
+      parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
+    }
     '/$organizationSlug/p/$projectSlug/errors': {
       id: '/$organizationSlug/p/$projectSlug/errors'
       path: '/errors'
@@ -953,6 +1012,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizationSlugPProjectSlugNotificationsRouteImport
       parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
     }
+    '/$organizationSlug/p/$projectSlug/queues': {
+      id: '/$organizationSlug/p/$projectSlug/queues'
+      path: '/queues'
+      fullPath: '/$organizationSlug/p/$projectSlug/queues'
+      preLoaderRoute: typeof OrganizationSlugPProjectSlugQueuesRouteImport
+      parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
+    }
+    '/$organizationSlug/p/$projectSlug/redis': {
+      id: '/$organizationSlug/p/$projectSlug/redis'
+      path: '/redis'
+      fullPath: '/$organizationSlug/p/$projectSlug/redis'
+      preLoaderRoute: typeof OrganizationSlugPProjectSlugRedisRouteImport
+      parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
+    }
     '/$organizationSlug/p/$projectSlug/services': {
       id: '/$organizationSlug/p/$projectSlug/services'
       path: '/services'
@@ -979,6 +1052,13 @@ declare module '@tanstack/react-router' {
       path: '/traces'
       fullPath: '/$organizationSlug/p/$projectSlug/traces'
       preLoaderRoute: typeof OrganizationSlugPProjectSlugTracesRouteImport
+      parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
+    }
+    '/$organizationSlug/p/$projectSlug/websockets': {
+      id: '/$organizationSlug/p/$projectSlug/websockets'
+      path: '/websockets'
+      fullPath: '/$organizationSlug/p/$projectSlug/websockets'
+      preLoaderRoute: typeof OrganizationSlugPProjectSlugWebsocketsRouteImport
       parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
     }
     '/public/status/$orgSlug/$projectSlug': {
@@ -1110,15 +1190,19 @@ interface OrganizationSlugPProjectSlugRouteRouteChildren {
   OrganizationSlugPProjectSlugIntelligenceRouteRoute: typeof OrganizationSlugPProjectSlugIntelligenceRouteRouteWithChildren
   OrganizationSlugPProjectSlugAlertsRoute: typeof OrganizationSlugPProjectSlugAlertsRoute
   OrganizationSlugPProjectSlugApiKeysRoute: typeof OrganizationSlugPProjectSlugApiKeysRoute
+  OrganizationSlugPProjectSlugDatabaseRoute: typeof OrganizationSlugPProjectSlugDatabaseRoute
   OrganizationSlugPProjectSlugErrorsRoute: typeof OrganizationSlugPProjectSlugErrorsRouteWithChildren
   OrganizationSlugPProjectSlugIncidentsRoute: typeof OrganizationSlugPProjectSlugIncidentsRoute
   OrganizationSlugPProjectSlugLogsRoute: typeof OrganizationSlugPProjectSlugLogsRoute
   OrganizationSlugPProjectSlugMetricsRoute: typeof OrganizationSlugPProjectSlugMetricsRoute
   OrganizationSlugPProjectSlugNotificationsRoute: typeof OrganizationSlugPProjectSlugNotificationsRoute
+  OrganizationSlugPProjectSlugQueuesRoute: typeof OrganizationSlugPProjectSlugQueuesRoute
+  OrganizationSlugPProjectSlugRedisRoute: typeof OrganizationSlugPProjectSlugRedisRoute
   OrganizationSlugPProjectSlugServicesRoute: typeof OrganizationSlugPProjectSlugServicesRoute
   OrganizationSlugPProjectSlugSettingsRoute: typeof OrganizationSlugPProjectSlugSettingsRoute
   OrganizationSlugPProjectSlugSyntheticProbesRoute: typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   OrganizationSlugPProjectSlugTracesRoute: typeof OrganizationSlugPProjectSlugTracesRoute
+  OrganizationSlugPProjectSlugWebsocketsRoute: typeof OrganizationSlugPProjectSlugWebsocketsRoute
   OrganizationSlugPProjectSlugIndexRoute: typeof OrganizationSlugPProjectSlugIndexRoute
   OrganizationSlugPProjectSlugInvestigationsInvestigationIdRoute: typeof OrganizationSlugPProjectSlugInvestigationsInvestigationIdRoute
   OrganizationSlugPProjectSlugServiceServiceIdRoute: typeof OrganizationSlugPProjectSlugServiceServiceIdRoute
@@ -1133,6 +1217,8 @@ const OrganizationSlugPProjectSlugRouteRouteChildren: OrganizationSlugPProjectSl
       OrganizationSlugPProjectSlugAlertsRoute,
     OrganizationSlugPProjectSlugApiKeysRoute:
       OrganizationSlugPProjectSlugApiKeysRoute,
+    OrganizationSlugPProjectSlugDatabaseRoute:
+      OrganizationSlugPProjectSlugDatabaseRoute,
     OrganizationSlugPProjectSlugErrorsRoute:
       OrganizationSlugPProjectSlugErrorsRouteWithChildren,
     OrganizationSlugPProjectSlugIncidentsRoute:
@@ -1143,6 +1229,10 @@ const OrganizationSlugPProjectSlugRouteRouteChildren: OrganizationSlugPProjectSl
       OrganizationSlugPProjectSlugMetricsRoute,
     OrganizationSlugPProjectSlugNotificationsRoute:
       OrganizationSlugPProjectSlugNotificationsRoute,
+    OrganizationSlugPProjectSlugQueuesRoute:
+      OrganizationSlugPProjectSlugQueuesRoute,
+    OrganizationSlugPProjectSlugRedisRoute:
+      OrganizationSlugPProjectSlugRedisRoute,
     OrganizationSlugPProjectSlugServicesRoute:
       OrganizationSlugPProjectSlugServicesRoute,
     OrganizationSlugPProjectSlugSettingsRoute:
@@ -1151,6 +1241,8 @@ const OrganizationSlugPProjectSlugRouteRouteChildren: OrganizationSlugPProjectSl
       OrganizationSlugPProjectSlugSyntheticProbesRoute,
     OrganizationSlugPProjectSlugTracesRoute:
       OrganizationSlugPProjectSlugTracesRoute,
+    OrganizationSlugPProjectSlugWebsocketsRoute:
+      OrganizationSlugPProjectSlugWebsocketsRoute,
     OrganizationSlugPProjectSlugIndexRoute:
       OrganizationSlugPProjectSlugIndexRoute,
     OrganizationSlugPProjectSlugInvestigationsInvestigationIdRoute:

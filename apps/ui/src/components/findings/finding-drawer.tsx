@@ -4,6 +4,7 @@ import { Badge } from '~/components/ui/badge';
 import { FindingStatusActions } from '~/components/findings/finding-status-actions';
 import { SuspectDeploymentRow } from '~/components/findings/suspect-deployment';
 import { RemediationPanel } from '~/components/findings/remediation-panel';
+import { CausalChainSection } from '~/components/findings/causal-chain';
 import { FINDING_CATEGORY_LABELS } from '~/lib/findings.constants';
 import { evidenceObject, formatValue, ruleLabel, statusLabel } from '~/lib/findings';
 import { FindingEvidence } from './finding-evidence';
@@ -78,6 +79,8 @@ export function FindingDrawer({
                 <h2 className="mb-2 text-sm font-semibold">Evidence</h2>
                 <FindingEvidence evidence={evidenceObject(finding)} />
               </div>
+
+              <CausalChainSection projectId={projectId} finding={finding} />
 
               <RemediationPanel projectId={projectId} finding={finding} organizationSlug={organizationSlug} />
             </div>
