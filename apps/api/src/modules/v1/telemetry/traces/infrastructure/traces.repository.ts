@@ -157,7 +157,7 @@ export class TracesRepository {
         to: new Date(Date.now() + 86_400_000).toISOString(),
         filters: [quickwitTerm("traceId", params.traceId)],
       },
-      { maxHits: 10000, sortBy: ["timestamp"] },
+      { maxHits: 10000, sortBy: ["timestamp:asc"] },
     );
 
     return result.hits.flatMap((hit) => {

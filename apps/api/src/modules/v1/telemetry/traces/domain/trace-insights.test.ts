@@ -19,7 +19,7 @@ describe("analyzeTraceInsights", () => {
       span("b", "r", "render pdf", 120, 850),
     ]);
     expect(result.durationMs).toBe(1000);
-    expect(result.criticalPath.map((step) => step.name)).toEqual(["GET /report", "render pdf"]);
+    expect(result.criticalPath.map((step) => step.name)).toEqual(["GET /report", "load rows", "render pdf"]);
     expect(result.findings[0]).toMatchObject({ kind: "dominant_span", spanIds: ["b"] });
   });
 

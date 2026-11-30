@@ -109,12 +109,12 @@ export class LogsRepository {
       this.telemetryQuery.search<RawLogRow>(
         "logs",
         { ...scope, from: toIso(secondStart), to: toIso(secondStart + 1000) },
-        { maxHits: SAME_SECOND_LINES, sortBy: ["timestamp"] },
+        { maxHits: SAME_SECOND_LINES, sortBy: ["timestamp:asc"] },
       ),
       this.telemetryQuery.search<RawLogRow>(
         "logs",
         { ...scope, from: toIso(secondStart + 1000), to: toIso(secondStart + CONTEXT_WINDOW_MS) },
-        { maxHits: params.lines, sortBy: ["timestamp"] },
+        { maxHits: params.lines, sortBy: ["timestamp:asc"] },
       ),
     ]);
     const rowsOf = (hits: unknown[]) =>
