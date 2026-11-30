@@ -25,6 +25,8 @@ import { categoryOf, recommendationFor } from "../../findings/domain/finding-kin
 import { findingFingerprint } from "../../findings/domain/finding-fingerprint";
 import { recurrenceUpdate } from "../../findings/infrastructure/finding-recurrence";
 import { searchTenant } from "../../../../../common/telemetry/tenant-search";
+import { resolveDetailStacks } from "./stack-resolution";
+import { SourceMapsService } from "../../../telemetry/source-maps/application/source-maps.service";
 import type { ErrorQuery } from "../domain/errors.service.types";
 
 @Injectable()
@@ -32,6 +34,7 @@ export class ErrorsService {
   constructor(
     private readonly quickwit: QuickwitService,
     private readonly cache: CacheService,
+    private readonly sourceMaps?: SourceMapsService,
   ) {}
 
   async listGroups(
@@ -84,15 +87,18 @@ export class ErrorsService {
     const sources = await this.fetchSources(orgId, projectId, range, query.service, query.environment);
     const group = groupErrorLogs(sources).find((item) => item.fingerprint === fingerprint);
     if (!group) throw new NotFoundException("Error group not found in this time range");
-    return {
+    const detail: ErrorGroupDetail = {
       ...group,
       traceException: await fetchTraceException(this.quickwit, { orgId, projectId }, group.traceId),
+      exceptionFrames: [],
       findingId: await this.findingIdOf(orgId, projectId, group),
       issue: deriveIssueState(await findIssueState({ orgId, projectId }, fingerprint), group.lastSeen),
       occurrences: occurrencesOf(sources, fingerprint),
       traceIds: traceIdsOf(sources, fingerprint),
       timeline: buildTimeline(sources, fingerprint, range),
     };
+    const sourceMaps = this.sourceMaps;
+    return sourceMaps ? resolveDetailStacks(detail, (release, urls) => sourceMaps.forRelease({ orgId, projectId }, release, urls)) : detail;
   }
 
   private sameGroup(group: ErrorGroup) {
@@ -277,6 +283,7 @@ export class ErrorsService {
         context: {
           fingerprint: group.fingerprint,
           traceCount: group.traceCount,
+          userCount: group.userCount,
           firstSeen: group.firstSeen,
           lastSeen: group.lastSeen,
         },

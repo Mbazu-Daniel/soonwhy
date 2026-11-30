@@ -183,3 +183,45 @@ describe("PII in error messages", () => {
     expect(group!.exception).toContain("at run (/app/src/run.ts:1:1)");
   });
 });
+
+describe("affected users", () => {
+  const same = (overrides: Partial<ErrorLogSource>) => log({ message: "boom", ...overrides });
+  const countOf = (sources: ErrorLogSource[]) => groupErrorLogs(sources)[0]!.userCount;
+
+  it("counts each user once, however often they hit the error", () => {
+    expect(countOf([
+      same({ user_id: "u1" }),
+      same({ user_id: "u1" }),
+      same({ user_id: "u2" }),
+    ])).toBe(2);
+  });
+
+  it.each([["enduser.id"], ["user.id"], ["user_id"]])("reads the user from the %s attribute", (key) => {
+    expect(countOf([same({ attributes: { [key]: "a" } }), same({ attributes: { [key]: "b" } })])).toBe(2);
+  });
+
+  it("reads attributes stored as a JSON string", () => {
+    expect(countOf([same({ attributes: JSON.stringify({ "user.id": "a" }) }), same({ attributes: JSON.stringify({ "user.id": "b" }) })])).toBe(2);
+  });
+
+  it("counts the same person once across sources that name them differently", () => {
+    expect(countOf([same({ user_id: "u1" }), same({ attributes: { "enduser.id": "u1" } })])).toBe(1);
+  });
+
+  it("reports zero when no event names a user", () => {
+    expect(countOf([same({}), same({ attributes: { other: "x" } })])).toBe(0);
+  });
+
+  it("ignores empty and non-text user values", () => {
+    expect(countOf([same({ user_id: "" }), same({ attributes: { "user.id": 7 } }), same({ attributes: { "user.id": "" } })])).toBe(0);
+  });
+
+  it("counts users per group, not across groups", () => {
+    const groups = groupErrorLogs([
+      log({ message: "alpha failed", user_id: "u1" }),
+      log({ message: "beta failed", user_id: "u1" }),
+      log({ message: "beta failed", user_id: "u2" }),
+    ]);
+    expect(Object.fromEntries(groups.map((group) => [group.errorMessage, group.userCount]))).toEqual({ "alpha failed": 1, "beta failed": 2 });
+  });
+});

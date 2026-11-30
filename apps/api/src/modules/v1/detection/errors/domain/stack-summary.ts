@@ -1,4 +1,5 @@
 import {
+  BROWSER_FRAME_PATTERN,
   CAUSE_MARKER,
   LIBRARY_FRAME,
   MAX_APPLICATION_FRAMES,
@@ -12,15 +13,24 @@ interface Block {
   frames: string[];
 }
 
+function asFrame(line: string): string | null {
+  if (line.startsWith("at ")) return line;
+  const match = BROWSER_FRAME_PATTERN.exec(line);
+  if (!match) return null;
+  const [, name = "", location = ""] = match;
+  return name ? `at ${name} (${location})` : `at ${location}`;
+}
+
 function toBlocks(stack: string): Block[] {
   const blocks: Block[] = [];
   for (const raw of stack.split("\n")) {
     const line = raw.trim();
+    const frame = asFrame(line);
     if (!line) continue;
-    if (line.startsWith("at ")) {
+    if (frame) {
       const current = blocks[blocks.length - 1] ?? { header: "", frames: [] };
       if (blocks.length === 0) blocks.push(current);
-      current.frames.push(line.slice(0, MAX_FRAME_LENGTH));
+      current.frames.push(frame.slice(0, MAX_FRAME_LENGTH));
       continue;
     }
     const current = blocks[blocks.length - 1];

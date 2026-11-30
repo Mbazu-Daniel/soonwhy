@@ -1,3 +1,6 @@
+import { breadcrumbsOf, withoutBreadcrumbs } from "./breadcrumbs";
+import { releaseOf } from "./release-of";
+import { userOf } from "./user-of";
 import { errorFingerprint, errorTypeOf, maskPiiTokens, parseAttributes } from "./error-fingerprint";
 import { MAX_OCCURRENCES, MAX_TRACE_LINKS, TIMELINE_BUCKETS } from "./error.constants";
 import type {
@@ -12,9 +15,11 @@ interface GroupAccumulator {
   group: ErrorGroup;
   traces: Set<string>;
   environments: Set<string>;
+  users: Set<string>;
 }
 
 function toOccurrence(source: ErrorLogSource): ErrorOccurrence {
+  const attributes = parseAttributes(source.attributes);
   return {
     id: source.id ?? "",
     timestamp: source.timestamp ?? "",
@@ -23,7 +28,10 @@ function toOccurrence(source: ErrorLogSource): ErrorOccurrence {
     traceId: source.traceId ?? "",
     spanId: source.spanId ?? "",
     stackTrace: maskPiiTokens(source.stackTrace ?? ""),
-    attributes: parseAttributes(source.attributes),
+    release: releaseOf(source),
+    frames: [],
+    breadcrumbs: breadcrumbsOf(attributes),
+    attributes: withoutBreadcrumbs(attributes),
   };
 }
 
@@ -36,8 +44,10 @@ export function groupErrorLogs(sources: ErrorLogSource[]): ErrorGroup[] {
     if (!existing) {
       const traces = new Set<string>();
       if (source.traceId) traces.add(source.traceId);
+      const user = userOf(source);
       groups.set(fingerprint, {
         traces,
+        users: new Set(user ? [user] : []),
         environments: new Set(source.environment ? [source.environment] : []),
         group: {
           environments: [],
@@ -47,6 +57,7 @@ export function groupErrorLogs(sources: ErrorLogSource[]): ErrorGroup[] {
           service: source.service ?? "",
           level: source.level ?? "error",
           count: 1,
+          userCount: user ? 1 : 0,
           traceCount: traces.size,
           firstSeen: timestamp,
           lastSeen: timestamp,
@@ -58,8 +69,11 @@ export function groupErrorLogs(sources: ErrorLogSource[]): ErrorGroup[] {
       });
       continue;
     }
-    const { group, traces, environments } = existing;
+    const { group, traces, environments, users } = existing;
     if (source.environment) environments.add(source.environment);
+    const user = userOf(source);
+    if (user) users.add(user);
+    group.userCount = users.size;
     group.count += 1;
     if (source.traceId) traces.add(source.traceId);
     group.traceCount = traces.size;
