@@ -74,3 +74,44 @@ describe("WebhookService.deliver", () => {
     });
   });
 });
+
+describe("WebhookService signature round trip", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function signedDelivery() {
+    const request = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    const service = build(request);
+    await service.deliver({ url: "https://hooks.example.com/a", payload: { subject: "s", n: 1 }, eventType: "alert.triggered", secret: "whsec" });
+    const { init } = request.mock.calls[0]![0];
+    return { service, body: init.body as string, signature: init.headers["X-Soonwhy-Signature"] as string, timestamp: init.headers["X-Soonwhy-Timestamp"] as string };
+  }
+
+  it("verifies exactly what deliver signed", async () => {
+    const { service, body, signature, timestamp } = await signedDelivery();
+    expect(service.verifySignature("whsec", body, signature, timestamp)).toBe(true);
+    expect(service.verifySignature("whsec", Buffer.from(body), signature, timestamp)).toBe(true);
+  });
+
+  it("rejects a tampered body, wrong secret, wrong timestamp and malformed signature", async () => {
+    const { service, body, signature, timestamp } = await signedDelivery();
+    expect(service.verifySignature("whsec", `${body} `, signature, timestamp)).toBe(false);
+    expect(service.verifySignature("other", body, signature, timestamp)).toBe(false);
+    expect(service.verifySignature("whsec", body, signature, String(Number(timestamp) + 1))).toBe(false);
+    expect(service.verifySignature("whsec", body, "sha256=short", timestamp)).toBe(false);
+    expect(service.verifySignature("whsec", body, "", timestamp)).toBe(false);
+  });
+
+  it("rejects a replay outside the tolerance window", async () => {
+    const { service, body, signature, timestamp } = await signedDelivery();
+    expect(service.verifySignature("whsec", body, signature, timestamp, NOW.getTime() + 4 * 60_000)).toBe(true);
+    expect(service.verifySignature("whsec", body, signature, timestamp, NOW.getTime() + 6 * 60_000)).toBe(false);
+    expect(service.verifySignature("whsec", body, signature, "not-a-number")).toBe(false);
+  });
+});

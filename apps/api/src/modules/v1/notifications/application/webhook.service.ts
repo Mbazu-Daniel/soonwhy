@@ -4,6 +4,8 @@ import { OutboundHttpService } from "../../../../common/resilience/outbound-http
 import { OutboundHttpError } from "../../../../common/resilience/outbound-http.errors";
 import type { WebhookDeliveryInput, WebhookDeliveryResult } from "../domain/webhook.service.types";
 
+const SIGNATURE_TOLERANCE_MS = 5 * 60 * 1000;
+
 @Injectable()
 export class WebhookService {
   constructor(private readonly http: OutboundHttpService) {}
@@ -58,13 +60,18 @@ export class WebhookService {
     secret: string,
     body: string | Buffer,
     signature: string,
+    timestamp: string,
+    now = Date.now(),
+    toleranceMs = SIGNATURE_TOLERANCE_MS,
   ): boolean {
-    const expected = createHmac("sha256", secret).update(body).digest("hex");
-    const expectedSig = `sha256=${expected}`;
-    try {
-      return timingSafeEqual(Buffer.from(expectedSig), Buffer.from(signature));
-    } catch {
-      return false;
-    }
+    const sentAt = Number(timestamp);
+    if (!Number.isFinite(sentAt) || Math.abs(now - sentAt) > toleranceMs) return false;
+    const expected = createHmac("sha256", secret)
+      .update(`${timestamp}.`)
+      .update(body)
+      .digest("hex");
+    const expectedSig = Buffer.from(`sha256=${expected}`);
+    const actualSig = Buffer.from(signature);
+    return expectedSig.length === actualSig.length && timingSafeEqual(expectedSig, actualSig);
   }
 }
