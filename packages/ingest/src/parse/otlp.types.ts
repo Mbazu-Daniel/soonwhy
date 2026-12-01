@@ -36,7 +36,7 @@ export type OtlpSpan = {
   links?: OtlpSpanLink[];
 };
 
-export type OtlpScopeSpans = { spans?: OtlpSpan[] };
+export type OtlpScopeSpans = { scope?: { name?: string; version?: string }; spans?: OtlpSpan[] };
 
 export type OtlpResourceSpans = {
   resource?: OtlpResource;
@@ -71,6 +71,7 @@ export type OtlpLogRecord = {
 };
 
 export type OtlpScopeLogs = {
+  scope?: { name?: string; version?: string };
   logRecords?: OtlpLogRecord[];
   log_records?: OtlpLogRecord[];
 };

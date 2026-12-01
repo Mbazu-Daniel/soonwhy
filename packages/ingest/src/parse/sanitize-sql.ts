@@ -1,5 +1,8 @@
+import { maskMongoCommand } from "./sanitize-mongo";
 import {
   DOUBLE_QUOTE_STRING_SYSTEMS,
+  MONGO_SYSTEMS,
+  STRING_QUOTING_SYSTEM,
   SQL_MAX_LENGTH,
   SQL_PLACEHOLDER,
   SQL_SYSTEM_ATTRIBUTE_KEYS,
@@ -8,6 +11,10 @@ import {
 } from "./sanitize-sql.constants";
 
 export function sanitizeDatabaseQuery(query: string, system = ""): string {
+  if (MONGO_SYSTEMS.includes(system.toLowerCase())) {
+    const masked = maskMongoCommand(query);
+    return masked !== undefined ? masked.slice(0, SQL_MAX_LENGTH) : sanitizeDatabaseQuery(query, STRING_QUOTING_SYSTEM);
+  }
   const doubleQuotesAreStrings = DOUBLE_QUOTE_STRING_SYSTEMS.includes(system.toLowerCase());
   return query
     .replace(SQL_TOKEN_PATTERN, (match, ...args) => {

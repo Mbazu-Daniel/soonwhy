@@ -94,3 +94,76 @@ describe("dependency identity mapping", () => {
     });
   });
 });
+
+describe("database query identity", () => {
+  const query = (text: string, system = "postgresql") =>
+    parseSpan([
+      { key: "db.system.name", value: { stringValue: system } },
+      { key: "db.query.text", value: { stringValue: text } },
+    ]) as Record<string, unknown>;
+
+  it("gives the same fingerprint and shape to one query with different values and list lengths", () => {
+    const first = query("SELECT * FROM items WHERE order_id = 7 AND id IN (1, 2, 3)");
+    const second = query("select * from items where order_id = 9 and id in (4) -- request 12");
+
+    expect(first.dbQueryFingerprint).toBeTruthy();
+    expect(first.dbQueryFingerprint).toBe(second.dbQueryFingerprint);
+    expect(first.dbQueryShape).toBe(second.dbQueryShape);
+    expect(String(first.dbQueryShape)).not.toMatch(/\b7\b|\b9\b/);
+  });
+
+  it("gives different queries different fingerprints", () => {
+    expect(query('SELECT "id" FROM "users"').dbQueryFingerprint).not.toBe(query('SELECT "id" FROM "orders"').dbQueryFingerprint);
+  });
+
+  it("keeps the stored query text free of values, and the shape too", () => {
+    const row = query("SELECT * FROM users WHERE email = 'ada@example.com' AND token = 'sk_live_abcdef'");
+
+    expect(JSON.stringify(row)).not.toContain("ada@example.com");
+    expect(JSON.stringify(row)).not.toContain("sk_live_abcdef");
+    expect(String(row.dbQueryShape)).toContain("?");
+  });
+
+  it("adds nothing for a span with no query text", () => {
+    const row = parseSpan([{ key: "db.system.name", value: { stringValue: "postgresql" } }]) as Record<string, unknown>;
+
+    expect(row.dbQueryFingerprint).toBeUndefined();
+    expect(row.dbQueryShape).toBeUndefined();
+  });
+
+  it("limits how long the shape can be", () => {
+    const row = query(`SELECT ${Array.from({ length: 400 }, (_, i) => `col_${i}`).join(", ")} FROM t`);
+
+    expect(String(row.dbQueryShape).length).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe("MongoDB command identity", () => {
+  const command = (value: unknown) =>
+    parseSpan([
+      { key: "db.system.name", value: { stringValue: "mongodb" } },
+      { key: "db.query.text", value: { stringValue: JSON.stringify(value) } },
+    ]) as Record<string, unknown>;
+
+  it("groups one command with different values, list lengths and key order", () => {
+    const first = command({ find: "users", filter: { email: "ada@example.com", id: { $in: [1, 2, 3] } }, lsid: { id: "a" } });
+    const second = command({ find: "users", filter: { id: { $in: [4] }, email: "grace@example.com" } });
+
+    expect(first.dbQueryFingerprint).toBeTruthy();
+    expect(first.dbQueryFingerprint).toBe(second.dbQueryFingerprint);
+    expect(first.dbQueryShape).toBe(second.dbQueryShape);
+  });
+
+  it("keeps different collections and different fields apart", () => {
+    const users = command({ find: "users", filter: { a: 1 } }).dbQueryFingerprint;
+
+    expect(command({ find: "orders", filter: { a: 1 } }).dbQueryFingerprint).not.toBe(users);
+    expect(command({ find: "users", filter: { b: 1 } }).dbQueryFingerprint).not.toBe(users);
+  });
+
+  it("stores no value anywhere on the row", () => {
+    const row = command({ find: "users", filter: { email: "ada@example.com", token: "sk_live_abcdef" } });
+
+    expect(JSON.stringify(row)).not.toMatch(/ada@example|sk_live_abcdef/);
+  });
+});

@@ -31,10 +31,10 @@ function exceptionOf(
   return {
     ...(type ? { exceptionType: type.slice(0, MAX_EXCEPTION_MESSAGE_LENGTH) } : {}),
     ...(message
-      ? { exceptionMessage: sanitize.text(message.slice(0, MAX_EXCEPTION_MESSAGE_LENGTH)) }
+      ? { exceptionMessage: sanitize.text(message).slice(0, MAX_EXCEPTION_MESSAGE_LENGTH) }
       : {}),
     ...(stack
-      ? { exceptionStacktrace: sanitize.text(stack.slice(0, MAX_EXCEPTION_STACK_LENGTH)) }
+      ? { exceptionStacktrace: sanitize.text(stack).slice(0, MAX_EXCEPTION_STACK_LENGTH) }
       : {}),
   };
 }

@@ -1,3 +1,4 @@
+import { withScope } from "./scope";
 import { decodeAttributes } from "./attributes";
 import { nanoTimestamp } from "./time";
 import type { OtlpLogsPayload } from "./otlp.types";
@@ -89,7 +90,7 @@ export function parseLogsPayload(payload: OtlpLogsPayload): ParseLogsResult {
             message,
             traceId: hexId(logRecord.traceId || logRecord.trace_id || "", 32),
             spanId: hexId(logRecord.spanId || logRecord.span_id || "", 16),
-            resource: parsedResource,
+            resource: withScope(parsedResource, sl.scope),
             attributes: decodeAttributes(logRecord.attributes || []),
           });
         } catch {

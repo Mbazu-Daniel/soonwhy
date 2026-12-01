@@ -5,3 +5,5 @@ export const TEMPORALITY: AggregationTemporality[] = [
   "delta",
   "cumulative",
 ];
+
+export const MAX_EXEMPLARS_PER_POINT = 5;
