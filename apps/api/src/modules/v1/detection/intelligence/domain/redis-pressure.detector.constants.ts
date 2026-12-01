@@ -1,0 +1,11 @@
+export const MIN_SAMPLES = 3;
+export const MEMORY_WARNING_PERCENT = 90;
+export const MEMORY_CRITICAL_PERCENT = 97;
+export const MIN_EVICTIONS = 1;
+export const CRITICAL_EVICTIONS = 100;
+export const LOW_HIT_RATE_PERCENT = 70;
+export const HIT_RATE_DROP_POINTS = 15;
+export const CRITICAL_HIT_RATE_PERCENT = 40;
+export const LATENCY_WARNING_MS = 20;
+export const LATENCY_CRITICAL_MS = 100;
+export const LATENCY_BASELINE_RATIO = 3;
