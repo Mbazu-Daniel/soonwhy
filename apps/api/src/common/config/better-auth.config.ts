@@ -10,6 +10,7 @@ import * as schema from "../db/schema";
 import * as dotenv from "dotenv";
 dotenv.config();
 import { oidc } from "./oidc.config";
+import { resolveAuthSecret } from "./auth-secret";
 
 export const githubEnabled = Boolean(
   process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET,
@@ -42,6 +43,16 @@ const resendFrom =
   process.env.DEFAULT_FROM_EMAIL ??
   "Soonwhy <noreply@oktopals.com>";
 const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+
+async function sendVerificationEmail(input: { user: { email: string }; url: string }) {
+  if (!resend) return;
+  await resend.emails.send({
+    from: resendFrom,
+    to: input.user.email,
+    subject: "Verify your Soonwhy email",
+    text: `Confirm your email address to finish setting up your account: ${input.url}`,
+  });
+}
 
 async function sendInvitationEmail(input: {
   id: string;
@@ -151,6 +162,13 @@ export const auth = betterAuth({
       generateId: false,
     },
   },
+  ...(resend && {
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: sendVerificationEmail,
+    },
+  }),
   emailAndPassword: {
     enabled: true,
     password: {
@@ -204,7 +222,7 @@ export const auth = betterAuth({
         ]
       : []),
     organization({
-      requireEmailVerificationOnInvitation: false,
+      requireEmailVerificationOnInvitation: resend !== null,
       schema: {
         organization: {
           modelName: "organizations",
@@ -254,9 +272,5 @@ export const auth = betterAuth({
   },
   trustedOrigins: [process.env.FRONTEND_URL || "http://localhost:3000"],
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:8080",
-  secret:
-    process.env.BETTER_AUTH_SECRET ??
-    (() => {
-      throw new Error("BETTER_AUTH_SECRET env var is required");
-    })(),
+  secret: resolveAuthSecret(),
 });
