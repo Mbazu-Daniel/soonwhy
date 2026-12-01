@@ -1,0 +1,9 @@
+export const SOURCE_MAP_UPLOAD_PATH = "/api/v1/source-maps";
+export const MAX_FILES_PER_REQUEST = 20;
+export const MAX_BYTES_PER_REQUEST = 40 * 1024 * 1024;
+export const MAX_MAP_BYTES = 20 * 1024 * 1024;
+export const UPLOAD_RETRIES = 2;
+export const RETRY_DELAY_MS = 500;
+export const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(["node_modules", ".git"]);
+export const BUNDLE_MAP_PATTERN = /\.(?:[cm]?js)\.map$/;
+export const RETRYABLE_CLIENT_STATUSES: ReadonlySet<number> = new Set([408, 429]);
