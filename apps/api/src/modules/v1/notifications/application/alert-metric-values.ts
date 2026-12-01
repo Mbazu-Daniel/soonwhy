@@ -1,3 +1,7 @@
+import { POSTGRES_LOCKS_METRIC, QUEUE_FAILED_METRIC, REDIS_HIT_RATE_METRIC, REDIS_MEMORY_PERCENT_METRIC } from "../domain/alert-metric-values.constants";
+import type { PostgresInstance } from "../../telemetry/metrics/domain/postgres-metrics.types";
+import type { RedisInstance } from "../../telemetry/metrics/domain/redis-metrics.types";
+import type { QueueSummary } from "../../telemetry/metrics/domain/queue-metrics.types";
 import type { MetricsBucket } from "../../telemetry/metrics/domain/metrics.repository.types";
 
 const COUNT_METRICS = new Set(["http.server.request.count"]);
@@ -41,4 +45,36 @@ export function atMetricPath(metric: string, values: Record<string, unknown>): R
     .reverse()
     .reduce<unknown>((inner, key) => ({ [key]: inner }), values.value) as Record<string, unknown>;
   return { ...values, ...nested };
+}
+
+export function queueValues(metric: string, queues: QueueSummary[]): Record<string, unknown> {
+  const state = metric === QUEUE_FAILED_METRIC ? "failed" : "waiting";
+  const value = queues.reduce((highest, queue) => Math.max(highest, queue.current[state]), 0);
+  return { value, queueCount: queues.length };
+}
+
+function extreme(values: number[], pick: (a: number, b: number) => number): Record<string, unknown> {
+  if (values.length === 0) return {};
+  return { value: values.reduce((best, value) => pick(best, value)), instanceCount: values.length };
+}
+
+export function redisValues(metric: string, instances: RedisInstance[]): Record<string, unknown> {
+  if (metric === REDIS_HIT_RATE_METRIC) {
+    return extreme(instances.flatMap((instance) => (instance.current.hitRate === null ? [] : [instance.current.hitRate])), Math.min);
+  }
+  if (metric === REDIS_MEMORY_PERCENT_METRIC) {
+    return extreme(instances.flatMap((instance) => (instance.current.memoryPercent === null ? [] : [instance.current.memoryPercent])), Math.max);
+  }
+  return {};
+}
+
+export function postgresValues(metric: string, instances: PostgresInstance[]): Record<string, unknown> {
+  const pick = (read: (instance: PostgresInstance) => number | null) =>
+    extreme(instances.flatMap((instance) => {
+      const value = read(instance);
+      return value === null ? [] : [value];
+    }), Math.max);
+  return metric === POSTGRES_LOCKS_METRIC
+    ? pick((instance) => instance.current.locksWaiting)
+    : pick((instance) => instance.current.connectionPercent);
 }

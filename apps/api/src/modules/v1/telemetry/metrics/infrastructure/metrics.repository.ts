@@ -1,16 +1,34 @@
+import { mongoCacheHitByInstance, mongoCounterSearch, mongoOperationsByInstance, withOperations } from "../domain/mongodb-counters";
 import { Injectable } from "@nestjs/common";
 import { QuickwitService } from "@soonwhy/shared";
 import { quickwitSource, quickwitTerm, quickwitTimestamp } from "../../../../../common/quickwit/query";
 import { histogramPercentile, mergeHistogramSources, summaryPercentile } from "../domain/percentiles";
+import { toDeltaSources } from "../domain/temporality";
+import { collectExemplars } from "../domain/exemplars";
+import { EXEMPLAR_SOURCE_POINTS } from "../domain/exemplars.constants";
+import type { ExemplarSource, MetricExemplar, MetricExemplarQuery } from "../domain/exemplars.types";
 import type { HistogramSource, MetricPercentileQuery, MetricPercentiles } from "../domain/percentiles.types";
 import { FAILED_REQUEST_FILTER, REQUEST_SPAN_FILTER } from "../../../../../common/telemetry/span-filters";
 import { HTTP_STATUS_CLASS_RANGES, MAX_SERVICES } from "../domain/request-summary.constants";
 import { errorCountOf, errorRateOf, percentileOf, spanStatusCounts } from "../domain/request-summary";
 import type { RawRequestSummary, ServiceAggregation, ServiceRequestSummary, SummaryAggregation } from "../domain/request-summary.types";
 import { searchTenant } from "../../../../../common/telemetry/tenant-search";
+import { parseSeries, parseTotals, summarizeWebSockets, websocketAbnormalSearch, websocketSeriesSearch, websocketTotalsSearch } from "../domain/websocket-metrics";
+import type { WebSocketAbnormalBucket, WebSocketSeriesBucket, WebSocketTotalsBucket } from "../domain/websocket-metrics.types";
+import { bufferPoolSearch, cacheHitByInstance, withCacheHit } from "../domain/mysql-counters";
+import { counterDeltas, cumulativeCounterSearch, withCounterDeltas } from "../domain/redis-counters";
+import type { CounterSource } from "../domain/redis-counters.types";
+import { combineTimings, failedJobsSearch, histogramTimingSearch, histogramTimingsByQueue, queueSearch, summarizeQueues, timingSearch, timingsByQueue, toFailedJob, withTimings } from "../domain/queue-metrics";
+import type { FailedJob, QueueBucket, QueueTimingBucket } from "../domain/queue-metrics.types";
 import { mergeHostMetrics, trafficSearch, utilizationSearch } from "../domain/host-metrics";
 import { CPU_UTILIZATION } from "../domain/host-metrics.constants";
 import type { HostLevelBucket, HostMetricsBucket, HostTrafficBucket } from "../domain/host-metrics.types";
+import { poolSearch, slowQueriesSearch, summarizePools, summarizeSlowQueries } from "../domain/database-metrics";
+import type { PoolBucket, SlowQueryBucket } from "../domain/database-metrics.types";
+import { redisSearch, slowCommandsSearch, summarizeRedis, toSlowCommand } from "../domain/redis-metrics";
+import type { RedisBucket } from "../domain/redis-metrics.types";
+import { postgresSearch, summarizePostgres } from "../domain/postgres-metrics";
+import type { PostgresBucket } from "../domain/postgres-metrics.types";
 import type { MetricsBucket } from "../domain/metrics.repository.types";
 import type { MetricsAggregation } from "../domain/metrics.repository.types";
 
@@ -177,6 +195,25 @@ export class MetricsRepository {
     });
   }
 
+  async queryMetricExemplars(params: MetricExemplarQuery): Promise<MetricExemplar[]> {
+    const filters = [
+      quickwitTerm("name", params.metricName),
+      ...(params.service ? [quickwitTerm("service", params.service)] : []),
+    ];
+    const result = await searchTenant<ExemplarSource>(this.quickwit, "metrics", params, {
+      filter: filters.join(" AND "),
+      startTimestamp: quickwitTimestamp(params.from),
+      endTimestamp: quickwitTimestamp(params.to),
+      maxHits: EXEMPLAR_SOURCE_POINTS,
+      sortBy: ["timestamp:desc"],
+    });
+    const sources = result.hits.flatMap((hit) => {
+      const source = quickwitSource<ExemplarSource>(hit);
+      return source ? [source] : [];
+    });
+    return collectExemplars(sources, params.limit);
+  }
+
   async queryMetricPercentiles(
     params: MetricPercentileQuery,
   ): Promise<MetricPercentiles> {
@@ -190,7 +227,7 @@ export class MetricsRepository {
         startTimestamp: quickwitTimestamp(params.from),
         endTimestamp: quickwitTimestamp(params.to),
         maxHits: 10_000,
-        sortBy: ["timestamp"],
+        sortBy: ["timestamp:desc"],
       },
     );
 
@@ -198,7 +235,7 @@ export class MetricsRepository {
       const source = quickwitSource<HistogramSource>(hit);
       return source ? [source] : [];
     });
-    const merged = mergeHistogramSources(sources);
+    const merged = mergeHistogramSources(toDeltaSources(sources));
     const total = merged.counts.reduce((sum, count) => sum + count, 0);
 
     if (total > 0) {
@@ -247,5 +284,127 @@ export class MetricsRepository {
       received: bucketsOf<HostTrafficBucket>(received),
       transmitted: bucketsOf<HostTrafficBucket>(transmitted),
     });
+  }
+
+  async queryQueueMetrics(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    interval: string;
+  }) {
+    const [counts, timings, histograms] = await Promise.all([
+      searchTenant(this.quickwit, "metrics", params, queueSearch(params)),
+      searchTenant(this.quickwit, "metrics", params, timingSearch(params)),
+      searchTenant<HistogramSource>(this.quickwit, "metrics", params, histogramTimingSearch(params)),
+    ]);
+    const byQueue = (timings.aggregations?.by_queue as { buckets?: QueueTimingBucket[] } | undefined)?.buckets ?? [];
+    const histogramSources = histograms.hits.flatMap((hit) => {
+      const source = quickwitSource<HistogramSource>(hit);
+      return source ? [source] : [];
+    });
+    const combined = combineTimings(timingsByQueue(byQueue), histogramTimingsByQueue(histogramSources));
+    return withTimings(summarizeQueues(bucketsOf<QueueBucket>(counts)), combined);
+  }
+
+  async queryFailedJobs(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    queue?: string;
+    limit: number;
+  }): Promise<FailedJob[]> {
+    const result = await searchTenant<{ timestamp?: string; attributes?: unknown }>(this.quickwit, "logs", params, failedJobsSearch(params));
+    return (result.hits ?? []).flatMap((hit) => {
+      const job = toFailedJob(quickwitSource<{ timestamp?: string; attributes?: unknown }>(hit) ?? {});
+      return job ? [job] : [];
+    });
+  }
+
+  async queryWebSockets(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    interval: string;
+  }) {
+    const [totals, abnormal, series] = await Promise.all([
+      searchTenant(this.quickwit, "metrics", params, websocketTotalsSearch(params)),
+      searchTenant(this.quickwit, "metrics", params, websocketAbnormalSearch(params)),
+      searchTenant(this.quickwit, "metrics", params, websocketSeriesSearch(params)),
+    ]);
+    const serviceBuckets = <T>(result: { aggregations?: Record<string, unknown> }): T[] =>
+      (result.aggregations?.by_service as { buckets?: T[] } | undefined)?.buckets ?? [];
+    return summarizeWebSockets(
+      parseTotals(serviceBuckets<WebSocketTotalsBucket>(totals), serviceBuckets<WebSocketAbnormalBucket>(abnormal)),
+      parseSeries(bucketsOf<WebSocketSeriesBucket>(series)),
+    );
+  }
+  async queryRedis(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    interval: string;
+  }) {
+    const [result, counters] = await Promise.all([
+      searchTenant(this.quickwit, "metrics", params, redisSearch(params)),
+      searchTenant<CounterSource>(this.quickwit, "metrics", params, cumulativeCounterSearch(params)),
+    ]);
+    const sources = counters.hits.flatMap((hit) => {
+      const source = quickwitSource<CounterSource>(hit);
+      return source ? [source] : [];
+    });
+    return withCounterDeltas(summarizeRedis(bucketsOf<RedisBucket>(result)), counterDeltas(sources, params));
+  }
+
+  async querySlowCommands(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    limit: number;
+  }) {
+    const result = await searchTenant<{ timestamp?: string; attributes?: unknown }>(this.quickwit, "logs", params, slowCommandsSearch(params));
+    return (result.hits ?? []).flatMap((hit) => {
+      const command = toSlowCommand(quickwitSource<{ timestamp?: string; attributes?: unknown }>(hit) ?? {});
+      return command ? [command] : [];
+    });
+  }
+
+  async queryDatabase(params: { orgId: string; projectId: string; from: string; to: string }) {
+    const [queries, pools] = await Promise.all([
+      searchTenant(this.quickwit, "traces", params, slowQueriesSearch(params)),
+      searchTenant(this.quickwit, "metrics", params, poolSearch(params)),
+    ]);
+    const buckets = <T>(result: { aggregations?: Record<string, unknown> }, name: string): T[] =>
+      (result.aggregations?.[name] as { buckets?: T[] } | undefined)?.buckets ?? [];
+    return {
+      slowQueries: summarizeSlowQueries(buckets<SlowQueryBucket>(queries, "by_query")),
+      pools: summarizePools(buckets<PoolBucket>(pools, "by_service")),
+    };
+  }
+
+  async queryPostgres(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    interval: string;
+  }) {
+    const [result, buffer, mongoCache] = await Promise.all([
+      searchTenant(this.quickwit, "metrics", params, postgresSearch(params)),
+      searchTenant<CounterSource>(this.quickwit, "metrics", params, bufferPoolSearch(params)),
+      searchTenant<CounterSource>(this.quickwit, "metrics", params, mongoCounterSearch(params)),
+    ]);
+    const sourcesOf = (response: typeof buffer) =>
+      response.hits.flatMap((hit) => {
+        const source = quickwitSource<CounterSource>(hit);
+        return source ? [source] : [];
+      });
+    const hits = new Map([...cacheHitByInstance(sourcesOf(buffer), params), ...mongoCacheHitByInstance(sourcesOf(mongoCache), params)]);
+    const mongoSources = sourcesOf(mongoCache);
+    return withOperations(withCacheHit(summarizePostgres(bucketsOf<PostgresBucket>(result)), hits), mongoOperationsByInstance(mongoSources, params));
   }
 }

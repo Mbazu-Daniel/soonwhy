@@ -7,6 +7,11 @@ export type MetricPercentiles = {
 };
 
 export type HistogramSource = {
+  name?: string;
+  timestamp?: string;
+  service?: string;
+  attributes?: Record<string, unknown>;
+  aggregationTemporality?: string;
   histogramExplicitBounds?: number[];
   histogramBucketCounts?: number[];
   summaryQuantiles?: Array<{ quantile: number; value: number }>;
