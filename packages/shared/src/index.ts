@@ -16,6 +16,7 @@ export {
   encryptPiiInText,
   PII_CIPHERTEXT_PREFIX,
 } from "./privacy/pii";
+export { redactSecrets, SENSITIVE_TEXT_PATTERNS } from "./privacy/secret-text";
 export {
   apiKeys,
   deadLetterQueue,
@@ -58,3 +59,4 @@ export {
 } from "./weekly-summary";
 export * from "./telemetry-identity";
 export { NATS_DEFAULT_DUPLICATE_WINDOW_NS, resolveDuplicateWindowNs } from "./nats/stream-config";
+export * from "./aggregation";

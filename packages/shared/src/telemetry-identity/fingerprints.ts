@@ -1,6 +1,8 @@
+import { normalizeQueryText } from "./normalize-query";
 import { createHash } from "node:crypto";
 import type { CanonicalValue } from "./telemetry-identity.types";
 import { FINGERPRINT_VERSION } from "./fingerprints.constants";
+import { normalizeErrorMessage, normalizeRoute, normalizeServiceName } from "./normalize";
 
 export function fingerprintService(
   serviceName: string,
@@ -8,7 +10,7 @@ export function fingerprintService(
 ): string {
   const payload = {
     type: "service",
-    serviceName,
+    serviceName: normalizeServiceName(serviceName),
     attributes: attributes ?? {},
   };
   return hashPayload(payload);
@@ -21,9 +23,9 @@ export function fingerprintRoute(
 ): string {
   const payload = {
     type: "route",
-    method: method.toUpperCase(),
+    method: method.trim().toUpperCase(),
     route: normalizeRoute(route),
-    serviceName: serviceName ?? null,
+    serviceName: serviceName ? normalizeServiceName(serviceName) : null,
   };
   return hashPayload(payload);
 }
@@ -57,8 +59,8 @@ export function fingerprintError(
 
   const payload = {
     type: "error",
-    errorType,
-    errorMessage,
+    errorType: errorType.trim(),
+    errorMessage: normalizeErrorMessage(errorMessage),
     stackTrace: normalizedStack,
   };
   return hashPayload(payload);
@@ -137,10 +139,6 @@ function canonicalize(value: CanonicalValue): CanonicalValue {
   );
 }
 
-function normalizeRoute(route: string): string {
-  return route.trim();
-}
-
 function normalizeStackTrace(stackTrace: string): string {
   return stackTrace
     .split("\n")
@@ -151,21 +149,5 @@ function normalizeStackTrace(stackTrace: string): string {
 }
 
 function normalizeQuery(query: string): { operation: string } {
-  const rawQuery = query.trim();
-  if (!rawQuery) {
-    return { operation: "" };
-  }
-
-  let operation = rawQuery
-    .replace(/--[^\r\n]*/g, " ")
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/'(?:''|[^'])*'/g, "?")
-    .replace(/"(?:""|[^"])*"/g, "?")
-    .replace(/\b\d+(?:\.\d+)?\b/g, "?")
-    .replace(/\bIN\s*\(([^()]*)\)/gi, "IN (?)")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-
-  return { operation };
+  return { operation: normalizeQueryText(query) };
 }

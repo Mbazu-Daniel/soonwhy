@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
 import type { CanonicalValue, TelemetryIdentity, TelemetryIdentityInput } from "./telemetry-identity.types";
 import { TELEMETRY_FINGERPRINT_VERSION } from "./telemetry-identity.constants";
+import { normalizeOperation, normalizeServiceName } from "./normalize";
 
 export function createTelemetryIdentity(
-  input: TelemetryIdentityInput,
+  rawInput: TelemetryIdentityInput,
 ): TelemetryIdentity {
+  const input = {
+    ...rawInput,
+    ...(rawInput.serviceName ? { serviceName: normalizeServiceName(rawInput.serviceName) } : {}),
+    ...(rawInput.operationName ? { operationName: normalizeOperation(rawInput.operationName) } : {}),
+  };
   const fingerprintPayload = {
     domain: input.domain,
     serviceName: input.serviceName ?? null,

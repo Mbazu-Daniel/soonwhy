@@ -4,3 +4,6 @@ export * from "./telemetry-identity.constants";
 export * from "./event-id";
 export * from "./fingerprints";
 export * from "./fingerprints.constants";
+export * from "./normalize";
+export * from "./normalize.constants";
+export * from "./normalize-query";

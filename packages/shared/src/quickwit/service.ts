@@ -12,6 +12,7 @@ import {
   type DuplicateReport,
   type EventLookupRange,
 } from "./event-lookup";
+import { quickwitSort } from "./sort";
 import { classifyIngestFailure, classifyIngestStatus } from "./ingest-error";
 import { parseIngestResponse, type QuickwitIngestResult } from "./ingest-result";
 import type { QuickwitSearchResponse, QuickwitSearchInput, QuickwitIndexDescription, QuickwitSplit } from "./service.types";
@@ -235,7 +236,7 @@ export class QuickwitService {
           ...(input.endTimestamp !== undefined
             ? { end_timestamp: input.endTimestamp }
             : {}),
-          ...(input.sortBy?.length ? { sort_by: input.sortBy.join(",") } : {}),
+          ...(input.sortBy?.length ? { sort_by: quickwitSort(input.sortBy) } : {}),
           ...(input.searchField?.length
             ? { search_field: input.searchField.join(",") }
             : {}),
