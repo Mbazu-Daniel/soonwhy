@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '~/lib/safe-url';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -62,9 +63,9 @@ export function StatusPageCard() {
             {enabled ? 'On' : 'Off'}
           </Button>
         </div>
-        {enabled && address && (
+        {enabled && safeHttpUrl(address) && (
           <p className="text-xs text-[#989898]">
-            Public at <a className="underline" href={address} target="_blank" rel="noreferrer">{address}</a>
+            Public at <a className="underline" href={safeHttpUrl(address)} target="_blank" rel="noreferrer">{address}</a>
           </p>
         )}
         {!canManage && <p className="text-xs text-[#989898]">Only an owner or admin can change this.</p>}

@@ -12,9 +12,9 @@ export function serviceColor(services: string[], service: string): string {
   return SERVICE_COLORS[(index < 0 ? 0 : index) % SERVICE_COLORS.length]!;
 }
 
-function spanStart(span: TraceSpan): number {
+function parsedStart(span: TraceSpan): number | undefined {
   const value = Date.parse(span.timestamp);
-  return Number.isFinite(value) ? value : 0;
+  return Number.isFinite(value) ? value : undefined;
 }
 
 export function buildTraceLayout(spans: TraceSpan[]): TraceLayout {
@@ -29,18 +29,20 @@ export function buildTraceLayout(spans: TraceSpan[]): TraceLayout {
       children.set(parent, list);
     } else roots.push(span);
   }
+  const known = spans.flatMap((span) => parsedStart(span) ?? []);
+  const startMs = known.length ? known.reduce((least, value) => Math.min(least, value)) : 0;
+  const spanStart = (span: TraceSpan) => parsedStart(span) ?? startMs;
   const byStart = (a: TraceSpan, b: TraceSpan) => spanStart(a) - spanStart(b);
   roots.sort(byStart);
 
-  const startMs = spans.length ? Math.min(...spans.map(spanStart)) : 0;
-  const endMs = spans.length ? Math.max(...spans.map((span) => spanStart(span) + (Number(span.duration) || 0))) : 0;
+  const endMs = spans.reduce((latest, span) => Math.max(latest, spanStart(span) + (Number(span.duration) || 0)), startMs);
   const totalMs = Math.max(endMs - startMs, 0);
 
   const rows: SpanRow[] = [];
-  const visited = new Set<string>();
+  const visited = new Set<TraceSpan>();
   const walk = (span: TraceSpan, depth: number) => {
-    if (visited.has(span.spanId)) return;
-    visited.add(span.spanId);
+    if (visited.has(span)) return;
+    visited.add(span);
     const kids = (children.get(span.spanId) ?? []).sort(byStart);
     rows.push({
       span,
@@ -53,6 +55,7 @@ export function buildTraceLayout(spans: TraceSpan[]): TraceLayout {
     for (const kid of kids) walk(kid, depth + 1);
   };
   for (const root of roots) walk(root, 0);
+  for (const orphan of [...spans].sort(byStart)) walk(orphan, 0);
 
   const services = [...new Set(rows.map((row) => row.span.service).filter(Boolean))];
   return { rows, totalMs, startMs, services, errorCount: rows.filter((row) => row.isError).length };
