@@ -1,26 +1,30 @@
 import { trace } from "@opentelemetry/api";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { initNode, shutdown } from "./client.js";
+import { startOtlpSink } from "./otlp-sink.test-support";
+import type { OtlpSink } from "./otlp-sink.types.test-support";
 
-type LogRecord = { traceId?: string; spanId?: string; body?: { stringValue?: string } };
-
-function loggedRecords(fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>): LogRecord[] {
-  const call = fetch.mock.calls.find(([url]) => String(url).endsWith("/logs"));
-  const body = JSON.parse(String(call?.[1]?.body));
-  return body.resourceLogs[0].scopeLogs[0].logRecords;
+function loggedRecords(sink: OtlpSink): Array<{ traceId?: string; spanId?: string; message: string }> {
+  return sink.requests.filter((request) => request.signal === "log").flatMap((request) => request.items as Array<{ traceId?: string; spanId?: string; message: string }>);
 }
 
 describe("trace correlation", () => {
+  let sink: OtlpSink;
+  beforeAll(async () => {
+    sink = await startOtlpSink();
+  });
+  afterAll(async () => {
+    await shutdown().catch(() => undefined);
+    await sink.close();
+  });
+
   it("links captured errors and logs to the active span, and keeps explicit ids", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response("{}", { status: 200 }));
     const client = initNode({
       apiKey: "sk_test_trace",
-      endpoint: "http://127.0.0.1:9/v1",
+      endpoint: sink.endpoint,
       serviceName: "trace-example",
       flushIntervalMs: 0,
-      timeoutMs: 300,
-      fetch,
-      sleep: async () => undefined,
+      timeoutMs: 2000,
       registerShutdownHandlers: false,
       captureUncaughtErrors: false,
       instrumentations: { http: false, express: false, nestjs: false, postgres: false, redis: false, ioredis: false },
@@ -38,13 +42,12 @@ describe("trace correlation", () => {
     client.captureError({ error: new Error("outside") });
     await client.flush();
 
-    const byMessage = new Map(loggedRecords(fetch).map((record) => [record.body?.stringValue, record]));
+    const byMessage = new Map(loggedRecords(sink).map((record) => [record.message, record]));
     expect(expected.traceId).toMatch(/^[0-9a-f]{32}$/);
     expect(expected.traceId).not.toBe("0".repeat(32));
     expect(byMessage.get("in-span")).toMatchObject(expected);
     expect(byMessage.get("log-in-span")).toMatchObject(expected);
     expect(byMessage.get("explicit")?.traceId).toBe(explicit);
-    expect(byMessage.get("outside")?.traceId).toBeUndefined();
-    await shutdown().catch(() => undefined);
+    expect(byMessage.get("outside")?.traceId).toBeFalsy();
   }, 30_000);
 });

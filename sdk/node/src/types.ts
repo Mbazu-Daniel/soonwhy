@@ -30,6 +30,7 @@ export interface MetricInput {
   name: string;
   value: number;
   unit?: string;
+  kind?: "gauge" | "counter" | "histogram";
   timestamp?: Date | number;
   attributes?: Attributes;
 }
