@@ -58,6 +58,7 @@ export {
   type WebhookEndpointType,
 } from "./webhook_endpoints";
 export { webhookDeliveries } from "./webhook-deliveries";
+export { webhookAttempts } from "./webhook-attempts";
 export { platformSettings } from "./platform-settings";
 export { hosts } from "./hosts";
 export {
@@ -85,6 +86,7 @@ export { maintenanceWindows } from "./maintenance-windows";
 export { ingestLimits } from "./ingest-limits";
 export { slos, sloComplianceSnapshots } from "./slos";
 export { retentionPolicies } from "./retention-policies";
+export { telemetryErasures } from "./telemetry-erasures";
 export { errorRegressions } from "./error-regressions";
 export { alertSuppressionRules } from "./alert-suppression-rules";
 export { capacityMetrics } from "./capacity-metrics";
@@ -97,4 +99,5 @@ export { uploads, type UploadKind, type UploadStatus } from "./uploads";
 export { chatThreads, chatMessages, type ChatMessageRole, type ChatMessageStatus, type ChatMessageStep } from "./chat-threads";
 export { errorIssueStates, type ErrorIssueStateRow, type StoredErrorIssueStatus } from "./error-issue-states";
 export { errorIgnoreRules, type ErrorIgnoreRuleRow } from "./error-ignore-rules";
+export { sourceMaps, type SourceMapRow } from "./source-maps";
 export { autoAnalysisSettings, type AutoAnalysisSettingsRow } from "./auto-analysis-settings";

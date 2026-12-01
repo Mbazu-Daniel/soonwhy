@@ -8,7 +8,7 @@ import { users } from "./auth";
 import type { FindingCategory, FindingStatus } from "./finding-lifecycle";
 
 export interface DetectionEvidence {
-  kind: "metric" | "request" | "log" | "trace" | "recommendation";
+  kind: "metric" | "request" | "log" | "trace" | "recommendation" | "correlation";
   label: string;
   value: number | string;
   context?: Record<string, string | number | boolean | null>;
