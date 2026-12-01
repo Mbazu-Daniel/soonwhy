@@ -7,7 +7,7 @@ import { useProject } from '~/lib/project-context';
 import { Button } from '~/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
-import { signOut, clearSession, getSessionToken } from '~/lib/auth-client';
+import { signOut, clearSession } from '~/lib/auth-client';
 import { AlertTriangle, BarChart3, Bell, BrainCircuit, Check, ChevronDown, ChevronRight, Database, GitBranch, KeyRound, Layers, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Radio, ScrollText, Send, Server, Settings, Sparkles, Zap } from 'lucide-react';
 import { api } from '~/lib/api';
 import { WorkspaceMenu } from '~/components/workspace-switcher';
@@ -53,9 +53,8 @@ interface SessionUser { user: { id: string; email: string; name: string | null; 
 
 function UserMenu({ collapsed }: { collapsed: boolean }) {
   const navigate = useNavigate();
-  const token = getSessionToken();
   const { orgId } = useProject();
-  const { data: session } = useQuery({ queryKey: ['session'], queryFn: () => api.get<SessionUser>('/auth/session'), enabled: !!token, retry: false });
+  const { data: session } = useQuery({ queryKey: ['session'], queryFn: () => api.get<SessionUser>('/auth/session'), retry: false });
   const members = useQuery({
     queryKey: ['organization-members', orgId],
     queryFn: () => api.get<Array<{ id: string; userId: string; name?: string | null; avatar?: string | null }>>(`/organization/${encodeURIComponent(orgId ?? '')}/members`),
@@ -68,7 +67,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
   const userInitial = userName.charAt(0).toUpperCase();
 
   async function handleSignOut() {
-    if (token) await signOut(token);
+    await signOut();
     clearSession();
     navigate({ to: '/login' });
   }

@@ -5,16 +5,12 @@ import { Building2, CheckCircle2, Loader2, MailWarning } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { api, apiProblem } from '~/lib/api';
 import { setReturnPath } from '~/lib/return-path';
-import { getSessionToken, clearSession, signOut } from '~/lib/auth-client';
+import { clearSession, getSession, signOut } from '~/lib/auth-client';
 import { useProject } from '~/lib/project-context';
 
 export const Route = createFileRoute('/accept-invitation/$invitationId')({
   component: AcceptInvitationPage,
 });
-
-interface SessionUser {
-  user: { id: string; email: string; name: string | null };
-}
 
 interface InvitationDetails {
   id: string;
@@ -43,23 +39,21 @@ function AcceptInvitationPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { setOrganization } = useProject();
-  const token = getSessionToken();
-
-  useEffect(() => {
-    if (!token) setReturnPath(window.location.pathname);
-  }, [token]);
-
   const session = useQuery({
-    queryKey: ['session'],
-    queryFn: () => api.get<SessionUser>('/auth/session'),
-    enabled: !!token,
+    queryKey: ['session-probe'],
+    queryFn: async () => (await getSession()).data ?? null,
     retry: false,
   });
+  const signedIn = !!session.data;
+
+  useEffect(() => {
+    if (session.isSuccess && !session.data) setReturnPath(window.location.pathname);
+  }, [session.isSuccess, session.data]);
 
   const invitation = useQuery({
     queryKey: ['invitation', invitationId],
     queryFn: () => api.get<InvitationDetails>(`/auth/invitations/${encodeURIComponent(invitationId)}`),
-    enabled: !!token && !!session.data,
+    enabled: signedIn,
     retry: false,
   });
 
@@ -84,13 +78,13 @@ function AcceptInvitationPage() {
   });
 
   async function signOutToContinue() {
-    if (token) await signOut(token);
+    await signOut();
     clearSession();
     setReturnPath(window.location.pathname);
     void navigate({ to: '/login' });
   }
 
-  if (!token) {
+  if (session.isSuccess && !signedIn) {
     return (
       <AcceptShell
         icon={<Building2 className="h-6 w-6 text-[#ACFC15]" />}

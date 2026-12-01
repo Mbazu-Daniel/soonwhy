@@ -5,7 +5,7 @@ import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { SocialButtons } from '~/components/auth/social-buttons';
-import { setSessionToken, signUp } from '~/lib/auth-client';
+import { signUp } from '~/lib/auth-client';
 import { OrganizationForm } from '~/components/auth/organization-form';
 
 export const Route = createFileRoute('/register')({ component: SignUp });
@@ -20,7 +20,7 @@ function SignUp() {
     event.preventDefault(); setError(''); setPending(true);
     const result = await signUp(email.trim(), password); setPending(false);
     if (result.error) { setError(result.error.message); return; }
-    if (result.data?.session.token) { setSessionToken(result.data.session.token); setNeedsOrganization(true); return; }
+    if (result.data?.session.token) { setNeedsOrganization(true); return; }
     navigate({ to: '/login' });
   }
 

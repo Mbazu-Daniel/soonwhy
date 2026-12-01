@@ -5,7 +5,7 @@ import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { SocialButtons } from '~/components/auth/social-buttons';
-import { signIn, setSessionToken } from '~/lib/auth-client';
+import { signIn } from '~/lib/auth-client';
 import { consumeReturnPath } from '~/lib/return-path';
 import { OrganizationForm } from '~/components/auth/organization-form';
 import { firstOrganization } from '~/lib/open-organization';
@@ -24,7 +24,6 @@ function SignIn() {
     event.preventDefault(); setError(''); setPending(true);
     const result = await signIn(email.trim(), password);
     if (result.error) { setPending(false); setError(result.error.message); return; }
-    if (result.data?.session.token) setSessionToken(result.data.session.token);
     const organization = await firstOrganization().catch(() => null);
     setPending(false);
     if (!organization) { setNeedsOrganization(true); return; }

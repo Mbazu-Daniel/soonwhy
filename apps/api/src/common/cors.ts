@@ -16,6 +16,11 @@ function pathOf(request: RequestLike): string {
   return url.split("?")[0]?.replace(/\/+$/, "") ?? "";
 }
 
+export function dashboardOrigins(): string[] {
+  const configured = process.env.FRONTEND_URL;
+  return configured ? [configured] : [...DEV_ORIGINS];
+}
+
 export function corsOptionsFor(request: RequestLike): CorsOptions {
   if (PUBLIC_INTAKE_PATHS.includes(pathOf(request))) {
     return {

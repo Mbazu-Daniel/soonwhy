@@ -6,24 +6,22 @@ import { db } from "../db";
 import { members } from "../db/schema/auth";
 import { organizations } from "../db/schema/organizations";
 import { projects } from "../db/schema/projects";
+import { dashboardOrigins } from "../cors";
+import { sessionCredential } from "./session-credential";
 import { organizationIdFromUrl, projectIdFromUrl } from "./organization-path";
 import type { TenantRequest } from "./tenant-context.middleware.types";
 
 @Injectable()
 export class TenantContextMiddleware implements NestMiddleware {
   async use(req: TenantRequest, _res: Response, next: NextFunction) {
-    const authorization = req.headers.authorization;
+    const credential = sessionCredential(req, dashboardOrigins());
 
-    if (!authorization) {
+    if (!credential) {
       next();
       return;
     }
 
-    const token = authorization.replace("Bearer ", "");
-
-    const session = await auth.api.getSession({
-      headers: { authorization: `Bearer ${token}` },
-    });
+    const session = await auth.api.getSession({ headers: credential.headers });
 
     if (!session?.user) {
       next();
