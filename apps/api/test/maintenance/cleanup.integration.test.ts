@@ -7,6 +7,7 @@ import {
   idempotencyKeys,
   ingestEventReceipts,
   notificationLogs,
+  webhookAttempts,
 } from "../../src/common/db/schema";
 import { CleanupService, cutoff } from "../../src/common/maintenance/cleanup.service";
 import { CLEANUP_RETENTION_DAYS } from "../../src/common/maintenance/cleanup.types";
@@ -52,6 +53,12 @@ describe.skipIf(!databaseTestsEnabled)("CleanupService", () => {
     };
     await db.insert(notificationLogs).values([oldNotification, newNotification]);
 
+    const attempt = { orgId: organization.id, projectId: project.id, urlHost: "hooks.example.com", eventType: "alert.triggered", ok: true, durationMs: 40 };
+    await db.insert(webhookAttempts).values([
+      { ...attempt, createdAt: expired(CLEANUP_RETENTION_DAYS.webhookAttempts) },
+      { ...attempt, createdAt: now },
+    ]);
+
     const oldRun = {
       orgId: organization.id,
       projectId: project.id,
@@ -73,10 +80,11 @@ describe.skipIf(!databaseTestsEnabled)("CleanupService", () => {
       { table: "ingest_event_receipts", deleted: 1 },
       { table: "dead_letter_queue", deleted: 1 },
       { table: "notification_logs", deleted: 1 },
+      { table: "webhook_attempts", deleted: 1 },
       { table: "detection_runs", deleted: 1 },
       { table: "idempotency_keys", deleted: 1 },
     ]);
-    expect(report.deletedTotal).toBe(5);
+    expect(report.deletedTotal).toBe(6);
 
     const keys = await db
       .select({ keyHash: idempotencyKeys.keyHash })
