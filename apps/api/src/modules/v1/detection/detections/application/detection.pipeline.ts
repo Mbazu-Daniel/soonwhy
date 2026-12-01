@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { and, eq } from 'drizzle-orm';
+import { db } from '../../../../../common/db';
+import { findings as findingsTable } from '../../../../../common/db/schema';
+import { findingsWithLinks, linkCrossSystemFindings, withCauseEvidence } from '../domain/detection.causal-links';
 import { raiseFinding } from '../../findings/infrastructure/raise-finding';
 import { QuickwitService } from '@soonwhy/shared';
 import { CacheService } from '../../../../../common/cache/cache.service';
@@ -19,9 +23,17 @@ import { detectTraceSignals } from './detection.trace-signals';
 import { detectLockContentionSignals } from './detection.lock-contention-signals';
 import { detectSecuritySignals } from "./detection.security-signals";
 import { detectRuntimeSignals } from './detection.runtime-signals';
+import { detectMessagingSignals } from './detection.messaging-signals';
+import { detectQueueBacklogSignals } from './detection.queue-backlog-signals';
+import { detectRedisPressureSignals } from './detection.redis-pressure-signals';
+import { detectPostgresPressureSignals } from './detection.postgres-pressure-signals';
+import { detectWebhookSignals } from './detection.webhook-signals';
+import { detectWebSocketSignals } from './detection.websocket-signals';
 
 @Injectable()
 export class DetectionPipeline {
+  private readonly logger = new Logger(DetectionPipeline.name);
+
   constructor(
     private readonly quickwit: QuickwitService,
     private readonly cache: CacheService,
@@ -55,13 +67,37 @@ export class DetectionPipeline {
     detected.push(...database.findings);
     detected.push(...await detectTraceSignals(deps, context, detected));
     detected.push(...await detectLockContentionSignals(deps, context, database.spans));
+    detected.push(...await detectMessagingSignals(deps, context));
+    detected.push(...await detectQueueBacklogSignals(deps, context));
+    detected.push(...await detectRedisPressureSignals(deps, context));
+    detected.push(...await detectPostgresPressureSignals(deps, context));
+    detected.push(...await detectWebhookSignals(deps, context));
+    detected.push(...await detectWebSocketSignals(deps, context));
     detected.push(...await detectRuntimeSignals(deps, context));
     detected.push(...await detectSecuritySignals(deps, context));
+
+    await this.attachCausalLinks(orgId, detected);
 
     if (this.detectorSettings.featureEnabled(settings, 'detections.issue_lifecycles')) {
       await this.persistIssueLifecycles(orgId, projectId, detected);
     }
     return detected;
+  }
+
+  private async attachCausalLinks(orgId: string, detected: DetectionFinding[]): Promise<void> {
+    const links = linkCrossSystemFindings(detected);
+    for (const effect of findingsWithLinks(detected, links)) {
+      const evidence = withCauseEvidence(effect, links);
+      try {
+        await db
+          .update(findingsTable)
+          .set({ evidence })
+          .where(and(eq(findingsTable.id, effect.id), eq(findingsTable.orgId, orgId)));
+        effect.evidence = evidence;
+      } catch (error) {
+        this.logger.warn(`Could not attach causal links to finding ${effect.id}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
   }
 
   private stageDeps(): DetectionStageDeps {

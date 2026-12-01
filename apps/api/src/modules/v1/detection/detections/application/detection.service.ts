@@ -71,7 +71,7 @@ export class DetectionService {
       startTimestamp,
       endTimestamp,
       maxHits: 500,
-      sortBy: ['-timestamp'],
+      sortBy: ["timestamp:desc"],
     });
 
     return (result.hits ?? []).flatMap((hit) => {
@@ -110,7 +110,7 @@ export class DetectionService {
       startTimestamp,
       endTimestamp,
       maxHits: 500,
-      sortBy: ['-timestamp'],
+      sortBy: ["timestamp:desc"],
     });
 
     return (result.hits ?? []).flatMap((hit) => {

@@ -4,6 +4,11 @@ import type { DatabaseConnectionPoolSample } from "../../intelligence/domain/dat
 import type { DatabaseConnectionWaitSample } from "../../intelligence/domain/database-connection-wait.detector.types";
 import type { DatabaseQueryTrace } from "../../intelligence/domain/database-query.detector.types";
 import { SERVER_ERROR_RANGE, errorCount, type Aggregations, MetricSource, RequestSource, ServiceBucket, TraceSource } from "./detection.types";
+import type { MessagingSpan } from "./detection-search.types";
+import type { PostgresMetricSample } from "../../intelligence/domain/postgres-pressure.detector.types";
+import { POSTGRES_PRESSURE_METRICS } from "../../intelligence/domain/postgres-pressure.detector.constants";
+import type { RedisMetricSample } from "../../intelligence/domain/redis-pressure.detector.types";
+import type { QueueMetricSample } from "../../intelligence/domain/queue-backlog.detector.types";
 import { searchTenant } from "../../../../../common/telemetry/tenant-search";
 
 export async function searchServiceBuckets(
@@ -142,7 +147,7 @@ export async function searchDatabaseConnectionPoolMetrics(
     startTimestamp,
     endTimestamp,
     maxHits: 5000,
-    sortBy: ["timestamp"],
+    sortBy: ["timestamp:desc"],
   });
 
   const snapshots = new Map<string, DatabaseConnectionPoolSample>();
@@ -187,7 +192,7 @@ export async function searchDatabaseConnectionWaitMetrics(
     startTimestamp,
     endTimestamp,
     maxHits: 5000,
-    sortBy: ["timestamp"],
+    sortBy: ["timestamp:desc"],
   });
 
   return (result.hits ?? []).flatMap((hit) => {
@@ -217,7 +222,7 @@ export async function searchRequestEndpoints(
     startTimestamp,
     endTimestamp,
     maxHits: 5000,
-    sortBy: ["timestamp"],
+    sortBy: ["timestamp:desc"],
   });
 
   const endpoints = new Map<string, string>();
@@ -297,4 +302,135 @@ export async function searchDatabaseQuerySpans(
 
 function metricString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+export async function searchMessagingSpans(
+  quickwit: QuickwitService,
+  orgId: string,
+  projectId: string,
+  startTimestamp: number,
+  endTimestamp: number,
+): Promise<MessagingSpan[]> {
+  const filter = ["queue", "redis", "memcached"]
+    .map((type) => quickwitTerm("dependencyType", type))
+    .join(" OR ");
+  const result = await searchTenant<TraceSource>(quickwit, "traces", { orgId, projectId }, {
+    filter,
+    startTimestamp,
+    endTimestamp,
+    maxHits: 5000,
+    sortBy: ["duration:desc"],
+  });
+
+  return (result.hits ?? []).flatMap((hit) => {
+    const source = quickwitSource<TraceSource>(hit);
+    const dependencyType = source?.dependencyType;
+    if (!source?.traceId || !source.service || !source.dependencyName) return [];
+    if (dependencyType !== "queue" && dependencyType !== "redis" && dependencyType !== "memcached") return [];
+
+    return [{
+      timestamp: String(source.timestamp ?? ""),
+      service: String(source.service),
+      traceId: String(source.traceId),
+      spanId: String(source.spanId ?? ""),
+      duration: Number(source.duration ?? 0),
+      dependencyType,
+      dependencyName: String(source.dependencyName),
+      ...(source.dependencyOperationName ? { operationName: source.dependencyOperationName } : {}),
+      ...(Number.isFinite(source.statusCode) ? { statusCode: Number(source.statusCode) } : {}),
+      ...(source.errorType ? { errorType: String(source.errorType) } : source.statusCode === 2 ? { errorType: "span_error" } : {}),
+    }];
+  });
+}
+
+export async function searchQueueMetrics(
+  quickwit: QuickwitService,
+  orgId: string,
+  projectId: string,
+  startTimestamp: number,
+  endTimestamp: number,
+): Promise<QueueMetricSample[]> {
+  const result = await searchTenant<never>(quickwit, "metrics", { orgId, projectId }, {
+    filter: quickwitTerm("name", "bullmq.queue.jobs"),
+    startTimestamp,
+    endTimestamp,
+    maxHits: 5000,
+    sortBy: ["timestamp:desc"],
+  });
+
+  return (result.hits ?? []).flatMap((hit) => {
+    const source = quickwitSource<{
+      timestamp?: string;
+      service?: string;
+      value?: number;
+      attributes?: { queue?: string; state?: string };
+    }>(hit);
+    const value = Number(source?.value);
+    const queue = source?.attributes?.queue;
+    const state = source?.attributes?.state;
+    if (!source?.timestamp || !source.service || !queue || !state || !Number.isFinite(value)) return [];
+    return [{ timestamp: source.timestamp, service: source.service, queue, state, value }];
+  });
+}
+
+const REDIS_PRESSURE_METRICS = ["redis.memory.used", "redis.memory.max", "redis.hit_rate", "redis.evictions", "redis.latency"];
+
+export async function searchRedisMetrics(
+  quickwit: QuickwitService,
+  orgId: string,
+  projectId: string,
+  startTimestamp: number,
+  endTimestamp: number,
+): Promise<RedisMetricSample[]> {
+  const result = await searchTenant<never>(quickwit, "metrics", { orgId, projectId }, {
+    filter: REDIS_PRESSURE_METRICS.map((name) => quickwitTerm("name", name)).join(" OR "),
+    startTimestamp,
+    endTimestamp,
+    maxHits: 5000,
+    sortBy: ["timestamp:desc"],
+  });
+
+  return (result.hits ?? []).flatMap((hit) => {
+    const source = quickwitSource<{
+      timestamp?: string;
+      service?: string;
+      name?: string;
+      value?: number;
+      attributes?: { instance?: string };
+    }>(hit);
+    const value = Number(source?.value);
+    const instance = source?.attributes?.instance;
+    if (!source?.timestamp || !source.service || !source.name || !instance || !Number.isFinite(value)) return [];
+    return [{ timestamp: source.timestamp, service: source.service, instance, name: source.name, value }];
+  });
+}
+
+export async function searchPostgresMetrics(
+  quickwit: QuickwitService,
+  orgId: string,
+  projectId: string,
+  startTimestamp: number,
+  endTimestamp: number,
+): Promise<PostgresMetricSample[]> {
+  const result = await searchTenant<never>(quickwit, "metrics", { orgId, projectId }, {
+    filter: POSTGRES_PRESSURE_METRICS.map((name) => quickwitTerm("name", name)).join(" OR "),
+    startTimestamp,
+    endTimestamp,
+    maxHits: 5000,
+    sortBy: ["timestamp:desc"],
+  });
+
+  return (result.hits ?? []).flatMap((hit) => {
+    const source = quickwitSource<{
+      timestamp?: string;
+      service?: string;
+      name?: string;
+      value?: number;
+      attributes?: { instance?: string };
+    }>(hit);
+    const value = Number(source?.value);
+    const instance = source?.attributes?.instance;
+    if (!source?.timestamp || !source.service || !source.name || !instance || !Number.isFinite(value)) return [];
+    return [{ timestamp: source.timestamp, service: source.service, instance, name: source.name, value }];
+  });
 }

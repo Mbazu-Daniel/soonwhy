@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../../../../common/db";
 import { findings, rcaAnalyses } from "../../../../../common/db/schema";
 import type { CreateRcaAnalysisInput } from "../domain/rca.repository.types";
@@ -53,5 +53,19 @@ export class RcaAnalysisRepository {
       )
       .limit(1);
     return row;
+  }
+
+  async findFindingsByIds(orgId: string, projectId: string, ids: string[]) {
+    if (ids.length === 0) return [];
+    return db
+      .select()
+      .from(findings)
+      .where(
+        and(
+          eq(findings.orgId, orgId),
+          eq(findings.projectId, projectId),
+          inArray(findings.id, ids),
+        ),
+      );
   }
 }

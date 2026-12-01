@@ -1,0 +1,1983 @@
+{
+  "config": {
+    "traceMode": "production",
+    "scenarioSet": "sweep",
+    "seedBase": 9000,
+    "baselineWindow": 100,
+    "recentWindow": 10,
+    "REPS": 5,
+    "NORMAL_RUNS": 0,
+    "WARMUP_REQUESTS": 100,
+    "FAULT_REQUESTS": 120
+  },
+  "rows": [
+    {
+      "scenario": "sweep_delay_100",
+      "target": "db",
+      "seed": 9001,
+      "detected": false,
+      "preOnsetFinding": false,
+      "detectionMs": null,
+      "requestsToDetect": null,
+      "findingServices": [],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": []
+    },
+    {
+      "scenario": "sweep_delay_100",
+      "target": "db",
+      "seed": 9002,
+      "detected": false,
+      "preOnsetFinding": false,
+      "detectionMs": null,
+      "requestsToDetect": null,
+      "findingServices": [],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": []
+    },
+    {
+      "scenario": "sweep_delay_100",
+      "target": "db",
+      "seed": 9003,
+      "detected": false,
+      "preOnsetFinding": false,
+      "detectionMs": null,
+      "requestsToDetect": null,
+      "findingServices": [],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": []
+    },
+    {
+      "scenario": "sweep_delay_100",
+      "target": "db",
+      "seed": 9004,
+      "detected": false,
+      "preOnsetFinding": false,
+      "detectionMs": null,
+      "requestsToDetect": null,
+      "findingServices": [],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": []
+    },
+    {
+      "scenario": "sweep_delay_100",
+      "target": "db",
+      "seed": 9005,
+      "detected": false,
+      "preOnsetFinding": false,
+      "detectionMs": null,
+      "requestsToDetect": null,
+      "findingServices": [],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": []
+    },
+    {
+      "scenario": "sweep_delay_150",
+      "target": "db",
+      "seed": 9006,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1543,
+      "requestsToDetect": 12,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_150",
+      "target": "db",
+      "seed": 9007,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1553,
+      "requestsToDetect": 11,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_150",
+      "target": "db",
+      "seed": 9008,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1951,
+      "requestsToDetect": 12,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_150",
+      "target": "db",
+      "seed": 9009,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1848,
+      "requestsToDetect": 12,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.4047229676686745
+        },
+        {
+          "service": "gateway",
+          "score": 0.35141925135703933
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_150",
+      "target": "db",
+      "seed": 9010,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1557,
+      "requestsToDetect": 12,
+      "findingServices": [
+        "orders"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_200",
+      "target": "db",
+      "seed": 9011,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1602,
+      "requestsToDetect": 9,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_200",
+      "target": "db",
+      "seed": 9012,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1782,
+      "requestsToDetect": 9,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_200",
+      "target": "db",
+      "seed": 9013,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1728,
+      "requestsToDetect": 9,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_200",
+      "target": "db",
+      "seed": 9014,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1882,
+      "requestsToDetect": 9,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_200",
+      "target": "db",
+      "seed": 9015,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1595,
+      "requestsToDetect": 9,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_250",
+      "target": "db",
+      "seed": 9016,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1236,
+      "requestsToDetect": 6,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_250",
+      "target": "db",
+      "seed": 9017,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1549,
+      "requestsToDetect": 6,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_250",
+      "target": "db",
+      "seed": 9018,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1193,
+      "requestsToDetect": 6,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_250",
+      "target": "db",
+      "seed": 9019,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1234,
+      "requestsToDetect": 6,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_250",
+      "target": "db",
+      "seed": 9020,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1586,
+      "requestsToDetect": 7,
+      "findingServices": [
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": [
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_300",
+      "target": "db",
+      "seed": 9021,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1112,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 1,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_300",
+      "target": "db",
+      "seed": 9022,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1066,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 1,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_300",
+      "target": "db",
+      "seed": 9023,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1417,
+      "requestsToDetect": 6,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 3,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 3,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_300",
+      "target": "db",
+      "seed": 9024,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1167,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 1,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_300",
+      "target": "db",
+      "seed": 9025,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1646,
+      "requestsToDetect": 6,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 3,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 3,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_400",
+      "target": "db",
+      "seed": 9026,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1753,
+      "requestsToDetect": 4,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 3,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 3,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_400",
+      "target": "db",
+      "seed": 9027,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1535,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 1,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_400",
+      "target": "db",
+      "seed": 9028,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1334,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 3,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 3,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_400",
+      "target": "db",
+      "seed": 9029,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1128,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": null,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": null,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_delay_400",
+      "target": "db",
+      "seed": 9030,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1564,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "db",
+        "inventory",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 1,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 4,
+      "finalRanking": [
+        {
+          "service": "db",
+          "score": 0.675
+        },
+        {
+          "service": "inventory",
+          "score": 0.375
+        },
+        {
+          "service": "orders",
+          "score": 0.375
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.02",
+      "target": "fraud",
+      "seed": 9031,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 941,
+      "requestsToDetect": 39,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7235362309499755
+        },
+        {
+          "service": "payments",
+          "score": 0.4155346712854807
+        },
+        {
+          "service": "orders",
+          "score": 0.4113142484942945
+        },
+        {
+          "service": "gateway",
+          "score": 0.3526698438302826
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.02",
+      "target": "fraud",
+      "seed": 9032,
+      "detected": false,
+      "preOnsetFinding": false,
+      "detectionMs": null,
+      "requestsToDetect": null,
+      "findingServices": [],
+      "full_initialRank": null,
+      "full_finalRank": null,
+      "anomalyOnly_initialRank": null,
+      "anomalyOnly_finalRank": null,
+      "criticalPathOnly_initialRank": null,
+      "criticalPathOnly_finalRank": null,
+      "firstError_initialRank": null,
+      "firstError_finalRank": null,
+      "finalRanking": []
+    },
+    {
+      "scenario": "sweep_error_0.02",
+      "target": "fraud",
+      "seed": 9033,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1291,
+      "requestsToDetect": 40,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 2,
+      "criticalPathOnly_finalRank": 2,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7002693983361796
+        },
+        {
+          "service": "orders",
+          "score": 0.44637851756874736
+        },
+        {
+          "service": "payments",
+          "score": 0.41944090571826076
+        },
+        {
+          "service": "gateway",
+          "score": 0.3513362670135026
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.02",
+      "target": "fraud",
+      "seed": 9034,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1211,
+      "requestsToDetect": 39,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7152474289381741
+        },
+        {
+          "service": "orders",
+          "score": 0.4304010333423972
+        },
+        {
+          "service": "payments",
+          "score": 0.4045911614509712
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.02",
+      "target": "fraud",
+      "seed": 9035,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1757,
+      "requestsToDetect": 61,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 2,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.706873403798286
+        },
+        {
+          "service": "orders",
+          "score": 0.4486493125067591
+        },
+        {
+          "service": "payments",
+          "score": 0.40443647003190053
+        },
+        {
+          "service": "gateway",
+          "score": 0.3561468981310919
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.05",
+      "target": "fraud",
+      "seed": 9036,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1252,
+      "requestsToDetect": 52,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7247956211805682
+        },
+        {
+          "service": "payments",
+          "score": 0.4235107510092426
+        },
+        {
+          "service": "orders",
+          "score": 0.392257626234374
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.05",
+      "target": "fraud",
+      "seed": 9037,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 642,
+      "requestsToDetect": 27,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7265453787925833
+        },
+        {
+          "service": "payments",
+          "score": 0.41658171040174696
+        },
+        {
+          "service": "orders",
+          "score": 0.3897157499012532
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.05",
+      "target": "fraud",
+      "seed": 9038,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 624,
+      "requestsToDetect": 23,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.726255245140643
+        },
+        {
+          "service": "payments",
+          "score": 0.4156162517638047
+        },
+        {
+          "service": "orders",
+          "score": 0.399132086039287
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.05",
+      "target": "fraud",
+      "seed": 9039,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 563,
+      "requestsToDetect": 24,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.723917985979819
+        },
+        {
+          "service": "payments",
+          "score": 0.42003120838891916
+        },
+        {
+          "service": "orders",
+          "score": 0.4061026806860997
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.05",
+      "target": "fraud",
+      "seed": 9040,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 516,
+      "requestsToDetect": 21,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7189779333191664
+        },
+        {
+          "service": "payments",
+          "score": 0.41745019701682523
+        },
+        {
+          "service": "orders",
+          "score": 0.4139411178324494
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.1",
+      "target": "fraud",
+      "seed": 9041,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 860,
+      "requestsToDetect": 18,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 3,
+      "criticalPathOnly_finalRank": 2,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.6923684663231912
+        },
+        {
+          "service": "orders",
+          "score": 0.4571997585802122
+        },
+        {
+          "service": "payments",
+          "score": 0.4135050974311133
+        },
+        {
+          "service": "gateway",
+          "score": 0.3531511766651745
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.1",
+      "target": "fraud",
+      "seed": 9042,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 1447,
+      "requestsToDetect": 39,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 2,
+      "criticalPathOnly_finalRank": 3,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.6925590325988775
+        },
+        {
+          "service": "orders",
+          "score": 0.4534356923161392
+        },
+        {
+          "service": "payments",
+          "score": 0.42753370069677094
+        },
+        {
+          "service": "gateway",
+          "score": 0.3628386422653424
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.1",
+      "target": "fraud",
+      "seed": 9043,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 473,
+      "requestsToDetect": 19,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7266092254354979
+        },
+        {
+          "service": "payments",
+          "score": 0.41373914008591883
+        },
+        {
+          "service": "orders",
+          "score": 0.3963293959326395
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.1",
+      "target": "fraud",
+      "seed": 9044,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 80,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7256350070981077
+        },
+        {
+          "service": "payments",
+          "score": 0.41136202843046565
+        },
+        {
+          "service": "orders",
+          "score": 0.3913172550512182
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.1",
+      "target": "fraud",
+      "seed": 9045,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 323,
+      "requestsToDetect": 14,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7237558493673142
+        },
+        {
+          "service": "orders",
+          "score": 0.41511421840440804
+        },
+        {
+          "service": "payments",
+          "score": 0.4134883861555557
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.2",
+      "target": "fraud",
+      "seed": 9046,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 77,
+      "requestsToDetect": 1,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7267320455563502
+        },
+        {
+          "service": "payments",
+          "score": 0.41869174459351155
+        },
+        {
+          "service": "orders",
+          "score": 0.3923269346581183
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.2",
+      "target": "fraud",
+      "seed": 9047,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 89,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7282464272318725
+        },
+        {
+          "service": "payments",
+          "score": 0.4146210740448723
+        },
+        {
+          "service": "orders",
+          "score": 0.3915340489723498
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.2",
+      "target": "fraud",
+      "seed": 9048,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 619,
+      "requestsToDetect": 27,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7308419507553399
+        },
+        {
+          "service": "payments",
+          "score": 0.41843093862530284
+        },
+        {
+          "service": "orders",
+          "score": 0.4060802684108461
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.2",
+      "target": "fraud",
+      "seed": 9049,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 547,
+      "requestsToDetect": 24,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7294866054514735
+        },
+        {
+          "service": "payments",
+          "score": 0.41426614543082013
+        },
+        {
+          "service": "orders",
+          "score": 0.39995104102720314
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.2",
+      "target": "fraud",
+      "seed": 9050,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 589,
+      "requestsToDetect": 25,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.729255719732077
+        },
+        {
+          "service": "payments",
+          "score": 0.4204369002492432
+        },
+        {
+          "service": "orders",
+          "score": 0.3985942746916631
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.4",
+      "target": "fraud",
+      "seed": 9051,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 126,
+      "requestsToDetect": 5,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7342790416722038
+        },
+        {
+          "service": "payments",
+          "score": 0.4242754979724659
+        },
+        {
+          "service": "orders",
+          "score": 0.39409889269730447
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.4",
+      "target": "fraud",
+      "seed": 9052,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 77,
+      "requestsToDetect": 3,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7321503427435683
+        },
+        {
+          "service": "payments",
+          "score": 0.4241575190808709
+        },
+        {
+          "service": "orders",
+          "score": 0.4054962562409704
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.4",
+      "target": "fraud",
+      "seed": 9053,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 68,
+      "requestsToDetect": 2,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7402029183214351
+        },
+        {
+          "service": "payments",
+          "score": 0.42994628280523906
+        },
+        {
+          "service": "orders",
+          "score": 0.4063406146903587
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.4",
+      "target": "fraud",
+      "seed": 9054,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 530,
+      "requestsToDetect": 23,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7339459257129684
+        },
+        {
+          "service": "payments",
+          "score": 0.43150545201439383
+        },
+        {
+          "service": "orders",
+          "score": 0.4132976151238589
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "scenario": "sweep_error_0.4",
+      "target": "fraud",
+      "seed": 9055,
+      "detected": true,
+      "preOnsetFinding": false,
+      "detectionMs": 545,
+      "requestsToDetect": 24,
+      "findingServices": [
+        "fraud",
+        "payments",
+        "orders",
+        "gateway"
+      ],
+      "full_initialRank": 1,
+      "full_finalRank": 1,
+      "anomalyOnly_initialRank": 4,
+      "anomalyOnly_finalRank": 4,
+      "criticalPathOnly_initialRank": 1,
+      "criticalPathOnly_finalRank": 1,
+      "firstError_initialRank": 1,
+      "firstError_finalRank": 1,
+      "finalRanking": [
+        {
+          "service": "fraud",
+          "score": 0.7355180875171259
+        },
+        {
+          "service": "payments",
+          "score": 0.42702738743054874
+        },
+        {
+          "service": "orders",
+          "score": 0.4132226691428832
+        },
+        {
+          "service": "gateway",
+          "score": 0.35
+        }
+      ]
+    }
+  ]
+}
