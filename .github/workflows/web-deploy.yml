@@ -11,6 +11,9 @@ on:
       - "pnpm-workspace.yaml"
       - ".github/workflows/web-deploy.yml"
 
+permissions:
+  contents: read
+
 concurrency:
   group: web-deploy-${{ github.ref_name }}
   cancel-in-progress: true
