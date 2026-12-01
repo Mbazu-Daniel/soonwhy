@@ -1,3 +1,4 @@
+import type { ResolvedFrame } from "../../../telemetry/source-maps/domain/source-map.types";
 export interface ErrorLogSource {
   environment?: string;
   id?: string;
@@ -8,6 +9,8 @@ export interface ErrorLogSource {
   traceId?: string;
   spanId?: string;
   stackTrace?: string;
+  release?: string;
+  user_id?: string;
   attributes?: Record<string, unknown> | string;
 }
 
@@ -19,6 +22,9 @@ export interface ErrorOccurrence {
   traceId: string;
   spanId: string;
   stackTrace: string;
+  release: string;
+  frames: ResolvedFrame[];
+  breadcrumbs: Breadcrumb[];
   attributes: Record<string, unknown>;
 }
 
@@ -30,6 +36,7 @@ export interface ErrorGroup {
   service: string;
   level: string;
   count: number;
+  userCount: number;
   traceCount: number;
   firstSeen: string;
   lastSeen: string;
@@ -54,6 +61,7 @@ export interface TraceException {
 
 export interface ErrorGroupDetail extends ErrorGroup {
   traceException: TraceException | null;
+  exceptionFrames: ResolvedFrame[];
   findingId: string | null;
   issue: ErrorIssueState;
   occurrences: ErrorOccurrence[];
@@ -99,6 +107,7 @@ export interface SpanErrorSource {
   exceptionType?: string;
   exceptionMessage?: string;
   exceptionStacktrace?: string;
+  serviceVersion?: string;
   attributes?: Record<string, unknown>;
 }
 export type ErrorIssueStatus = "unresolved" | "resolved" | "ignored" | "regressed";
@@ -110,3 +119,10 @@ export interface ErrorIssueState {
 }
 
 export type ErrorGroupSummary = ErrorGroup & { issue: ErrorIssueState; scannerProbe: boolean };
+
+export interface Breadcrumb {
+  type: string;
+  message: string;
+  timestamp: string;
+  data: Record<string, unknown>;
+}

@@ -11,15 +11,21 @@ function identityOf(traceId: string | undefined, spanId: string | undefined): st
   return traceId && spanId ? `${traceId}:${spanId}` : (spanId ?? "");
 }
 
+function isCoveredByException(log: ErrorLogSource, exceptions: readonly ErrorLogSource[]): boolean {
+  if (!log.traceId) return false;
+  return exceptions.some((item) => item.traceId === log.traceId && item.service === log.service);
+}
+
 export function mergeErrorSources(input: {
   logs: ErrorLogSource[];
   spans: SpanErrorSource[];
   requests: RequestErrorSource[];
 }): ErrorLogSource[] {
   const errorSpans = input.spans.filter(isErrorSpan);
+  const exceptions = errorSpans.filter(hasException).map(spanToErrorSource);
   const primary = [
-    ...input.logs,
-    ...errorSpans.filter(hasException).map(spanToErrorSource),
+    ...input.logs.filter((log) => !isCoveredByException(log, exceptions)),
+    ...exceptions,
   ];
   const primaryTraces = new Set(primary.flatMap((item) => (item.traceId ? [item.traceId] : [])));
 

@@ -27,3 +27,7 @@ export const FRAME_PATTERN = /^at\s+(?:(.*?)\s+\()?(.*?)\)?$/;
 export const FRAME_POSITION_PATTERN = /(?::\d+){1,2}$/;
 
 export const TRACE_EXCEPTION_MAX_SPANS = 200;
+export const FRAME_NAME_PREFIX_PATTERN = /^(?:async|new)\s+/;
+export const FRAME_QUERY_PATTERN = /[?#].*$/;
+export const FRAME_FILE_HASH_PATTERN = /[.-](?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{8,}(?=\.[A-Za-z0-9]+$)|[.-](?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{8,}(?=\.[A-Za-z0-9]+$)/;
+export const BROWSER_FRAME_PATTERN = /^([^\s@]*)@(\S+?(?::\d+){1,2})$/;

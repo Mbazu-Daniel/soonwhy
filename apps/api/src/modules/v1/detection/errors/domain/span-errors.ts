@@ -46,6 +46,7 @@ export function spanToErrorSource(span: SpanErrorSource): ErrorLogSource {
     traceId: span.traceId,
     spanId: span.spanId,
     stackTrace: span.exceptionStacktrace ?? "",
+    release: span.serviceVersion ?? "",
     attributes: {
       ...span.attributes,
       ...(status ? { "http.status_code": String(status) } : {}),

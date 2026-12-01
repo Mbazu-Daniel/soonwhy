@@ -67,4 +67,55 @@ describe("mergeErrorSources", () => {
     expect(kept({ service: "worker" })).toBe(2);
     expect(kept({ timestamp: "2026-11-14T10:00:30.000Z" })).toBe(2);
   });
+  it("counts an error log and an exception span from the same trace and service as one occurrence", () => {
+    const result = mergeErrorSources({
+      logs: [{ id: "l1", timestamp: "2026-11-14T10:00:00.100Z", service: "api", level: "error", message: "Unhandled exception", traceId: "t1" }] as never,
+      spans: [span({ traceId: "t1", spanId: "s1", exceptionType: "TypeError", exceptionMessage: "x is undefined", exceptionStacktrace: "TypeError: x\n    at a (a.ts:1:1)" })] as never,
+      requests: [],
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]!.message).toBe("TypeError: x is undefined");
+    expect(result[0]!.stackTrace).toContain("a.ts");
+  });
+
+  it("keeps an error log from another service even when the trace has an exception span", () => {
+    const result = mergeErrorSources({
+      logs: [{ id: "l1", timestamp: "2026-11-14T10:00:00.100Z", service: "worker", level: "error", message: "job failed", traceId: "t1" }] as never,
+      spans: [span({ traceId: "t1", spanId: "s1", exceptionType: "TypeError", exceptionMessage: "x" })] as never,
+      requests: [],
+    });
+    expect(result).toHaveLength(2);
+  });
+
+  it("keeps error logs that carry no trace id", () => {
+    const result = mergeErrorSources({
+      logs: [{ id: "l1", timestamp: "2026-11-14T10:00:00.100Z", service: "api", level: "error", message: "boom" }] as never,
+      spans: [span({ traceId: "t1", spanId: "s1", exceptionType: "TypeError", exceptionMessage: "x" })] as never,
+      requests: [],
+    });
+    expect(result).toHaveLength(2);
+  });
+
+  it("keeps two exception spans in one trace that fail in different spans", () => {
+    const result = mergeErrorSources({
+      logs: [],
+      spans: [
+        span({ traceId: "t1", spanId: "s1", exceptionType: "TypeError", exceptionMessage: "a" }),
+        span({ traceId: "t1", spanId: "s2", exceptionType: "RangeError", exceptionMessage: "b" }),
+      ] as never,
+      requests: [],
+    });
+    expect(result).toHaveLength(2);
+  });
+  it("treats a failed request as one occurrence: a trace with an exception span in the same service hides its other error logs", () => {
+    const result = mergeErrorSources({
+      logs: [
+        { id: "l1", timestamp: "2026-11-14T10:00:00.100Z", service: "api", level: "error", message: "Unhandled exception", traceId: "t1" },
+        { id: "l2", timestamp: "2026-11-14T10:00:00.200Z", service: "api", level: "error", message: "cache write failed", traceId: "t1" },
+      ] as never,
+      spans: [span({ traceId: "t1", spanId: "s1", exceptionType: "TypeError", exceptionMessage: "x" })] as never,
+      requests: [],
+    });
+    expect(result.map((item) => item.message)).toEqual(["TypeError: x"]);
+  });
 });
