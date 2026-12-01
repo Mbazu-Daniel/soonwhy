@@ -33,4 +33,9 @@ describe("readLimitedBody", () => {
     expect(bomb.length).toBeLessThan(MAX_INGEST_BODY_BYTES);
     await expect(readLimitedBody(request(bomb), "gzip")).rejects.toBeInstanceOf(PayloadTooLargeError);
   });
+
+  it.each(["GZIP", " Gzip ", "x-gzip"])("decompresses a %j content encoding regardless of case", async (encoding) => {
+    const plain = Buffer.from('{"a":1}');
+    expect((await readLimitedBody(request(gzipSync(plain)), encoding)).toString()).toBe('{"a":1}');
+  });
 });

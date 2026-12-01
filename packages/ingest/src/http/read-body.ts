@@ -14,7 +14,8 @@ export async function readLimitedBody(req: Request, contentEncoding: string | un
     chunks.push(chunk);
   }
   const body = Buffer.concat(chunks);
-  if (contentEncoding !== "gzip") return body;
+  const encoding = contentEncoding?.trim().toLowerCase();
+  if (encoding !== "gzip" && encoding !== "x-gzip") return body;
   try {
     return gunzipSync(body, { maxOutputLength: MAX_INGEST_DECODED_BYTES });
   } catch (error) {
