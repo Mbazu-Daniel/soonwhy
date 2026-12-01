@@ -19,6 +19,8 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../../../../common/db";
 import { auditLogs } from "../../../../../common/db/schema";
+import { ERASURE_AUDIT } from "../../../telemetry/erasure/domain/erasure.constants";
+import { erasureNotBefore } from "../../../telemetry/erasure/domain/erasure.rules";
 import { recordAuditEvent } from "../../../../../common/audit-logs";
 import { OrganizationsService } from "../application/organizations.service";
 import {
@@ -158,7 +160,7 @@ export class OrganizationController {
       throw new ForbiddenException("Only owners can delete organizations");
     }
     const result =
-      await this.organizationsService.deleteOrganization(organizationId);
+      await this.organizationsService.deleteOrganization(organizationId, member.userId);
 
     await recordAuditEvent({
       userId: member.userId,
@@ -167,6 +169,16 @@ export class OrganizationController {
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
     });
+    if (result) {
+      await recordAuditEvent({
+        userId: member.userId,
+        organizationId,
+        action: ERASURE_AUDIT.requested,
+        ipAddress: req.ip,
+        userAgent: req.headers["user-agent"],
+        metadata: { erasesFrom: erasureNotBefore(new Date()).toISOString() },
+      });
+    }
 
     return result;
   }

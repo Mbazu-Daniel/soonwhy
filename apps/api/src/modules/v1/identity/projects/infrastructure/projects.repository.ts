@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../../../../common/db";
-import { projectSettings, projects } from "../../../../../common/db/schema";
+import { projectSettings, projects, telemetryErasures } from "../../../../../common/db/schema";
+import { erasureNotBefore } from "../../../telemetry/erasure/domain/erasure.rules";
 
 @Injectable()
 export class ProjectsRepository {
@@ -46,10 +48,20 @@ export class ProjectsRepository {
     return updated;
   }
 
-  async deleteProject(id: string, orgId: string) {
-    await db
-      .delete(projects)
-      .where(and(eq(projects.id, id), eq(projects.organizationId, orgId)));
+  async deleteProject(id: string, orgId: string, requestedBy?: string) {
+    return db.transaction(async (tx) => {
+      const [deleted] = await tx
+        .delete(projects)
+        .where(and(eq(projects.id, id), eq(projects.organizationId, orgId)))
+        .returning({ id: projects.id });
+      if (!deleted) return false;
+      const now = new Date();
+      await tx
+        .insert(telemetryErasures)
+        .values({ id: randomUUID(), orgId, projectId: id, requestedBy: requestedBy ?? null, requestedAt: now, notBefore: erasureNotBefore(now), nextAttemptAt: now })
+        .onConflictDoNothing();
+      return true;
+    });
   }
 
   async getProjectSettings(id: string, orgId: string) {

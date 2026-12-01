@@ -41,9 +41,9 @@ export class ProjectsService {
     return this.projectsRepository.updateProject(id, orgId, input);
   }
 
-  async deleteProject(id: string, orgId: string) {
+  async deleteProject(id: string, orgId: string, requestedBy?: string) {
     await this.getProjectById(id, orgId);
-    return this.projectsRepository.deleteProject(id, orgId);
+    return this.projectsRepository.deleteProject(id, orgId, requestedBy);
   }
 
   async getProjectSettings(id: string, orgId: string) {

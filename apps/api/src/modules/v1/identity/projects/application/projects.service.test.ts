@@ -64,10 +64,10 @@ describe("ProjectsService", () => {
   it("changes a project in the organization", async () => {
     const { service, repository } = build();
     await service.updateProject("p1", "o1", { name: "New" } as never);
-    await service.deleteProject("p1", "o1");
+    await service.deleteProject("p1", "o1", "u1");
     await service.updateProjectSettings("p1", "o1", { retentionDays: 7 } as never);
     expect(repository.updateProject).toHaveBeenCalledWith("p1", "o1", { name: "New" });
-    expect(repository.deleteProject).toHaveBeenCalledWith("p1", "o1");
+    expect(repository.deleteProject).toHaveBeenCalledWith("p1", "o1", "u1");
     expect(repository.updateProjectSettings).toHaveBeenCalledWith("p1", "o1", { retentionDays: 7 });
   });
 });
