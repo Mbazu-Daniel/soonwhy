@@ -36,6 +36,12 @@ const DOMAIN_MAP: Record<DetectionFinding["type"], TelemetryDomain> = {
   external_dependency_degradation: "dependency",
   redis_degradation: "dependency",
   queue_degradation: "dependency",
+  queue_backlog: "dependency",
+  redis_pressure: "dependency",
+  postgres_pressure: "dependency",
+  queue_throughput: "dependency",
+  webhook_degradation: "dependency",
+  websocket_degradation: "dependency",
   runtime_degradation: "runtime",
   seasonal_anomaly: "performance",
   change_point: "performance",
@@ -85,7 +91,8 @@ export function createIssueFromDetection(finding: DetectionFinding): Issue {
       finding.type === "database_lock_contention" ||
       finding.type === "external_dependency_degradation" ||
       finding.type === "redis_degradation" ||
-      finding.type === "queue_degradation"
+      finding.type === "queue_degradation" ||
+      finding.type === "queue_throughput"
         ? "trace"
         : "metric",
     observedAt: finding.window.end.toISOString(),

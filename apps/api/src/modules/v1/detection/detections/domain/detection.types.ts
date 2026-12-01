@@ -23,6 +23,12 @@ export type FindingType =
   | "external_dependency_degradation"
   | "redis_degradation"
   | "queue_degradation"
+  | "queue_backlog"
+  | "redis_pressure"
+  | "postgres_pressure"
+  | "queue_throughput"
+  | "webhook_degradation"
+  | "websocket_degradation"
   | "runtime_degradation"
   | "seasonal_anomaly"
   | "change_point"
@@ -145,6 +151,7 @@ export interface TraceSource {
   errorType?: string;
   dependencyName?: string;
   dependencyType?: string;
+  dependencyOperationName?: string;
   spanKind?: number;
   dbQueryText?: string;
   dbQuerySummary?: string;

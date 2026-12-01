@@ -44,6 +44,15 @@ export class FindingsController {
     return this.findings.get(org.orgId, projectId, findingId);
   }
 
+  @Get(":findingId/causal-chain")
+  causalChain(
+    @CurrentOrg() org: OrgContext,
+    @Param("projectId") projectId: string,
+    @Param("findingId") findingId: string,
+  ) {
+    return this.findings.causalChain(org.orgId, projectId, findingId);
+  }
+
   @Patch(":findingId/status")
   setStatus(
     @CurrentOrg() org: OrgContext,

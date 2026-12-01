@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { FindingStatus } from "../../../../../common/db/schema/finding-lifecycle";
+import { buildCausalChain } from "../domain/finding-chain";
 import { buildFindingReport } from "../domain/finding-report";
 import { DEPLOY_SUSPECT_WINDOW_MS } from "../domain/finding.constants";
 import type { FindingListQuery, SuspectDeployment } from "../domain/finding.types";
@@ -27,6 +28,12 @@ export class FindingsService {
     const row = await this.repository.find(orgId, projectId, id);
     if (!row) throw new NotFoundException("Finding not found");
     return { ...row, suspectDeployment: await this.suspectDeployment(projectId, row) };
+  }
+
+  async causalChain(orgId: string, projectId: string, id: string) {
+    const row = await this.repository.find(orgId, projectId, id);
+    if (!row) throw new NotFoundException("Finding not found");
+    return buildCausalChain(row, (findingId) => this.repository.find(orgId, projectId, findingId));
   }
 
   private async suspectDeployment(
