@@ -29,6 +29,7 @@ export class WebhookService {
       headers["X-Soonwhy-Signature"] = `sha256=${signature}`;
     }
 
+    const startedAt = Date.now();
     try {
       const res = await this.http.request({
         url: input.url,
@@ -45,12 +46,14 @@ export class WebhookService {
       return {
         ok: res.ok,
         statusCode: res.status,
+        durationMs: Date.now() - startedAt,
       };
     } catch (error) {
       return {
         ok: false,
         statusCode:
           error instanceof OutboundHttpError ? error.statusCode : undefined,
+        durationMs: Date.now() - startedAt,
         error: (error as { message?: string }).message,
       };
     }

@@ -9,5 +9,6 @@ export interface WebhookDeliveryInput {
 export interface WebhookDeliveryResult {
   ok: boolean;
   statusCode?: number;
+  durationMs?: number;
   error?: string;
 }

@@ -46,6 +46,12 @@ import {
   type AssignOwnerInput,
 } from "../domain/dto/notification-requests.dto";
 import { z } from "zod";
+import { webhookHealth } from "../application/webhook-attempts";
+import { DEFAULT_HEALTH_HOURS, MAX_HEALTH_HOURS } from "../domain/webhook-attempts.constants";
+
+const WebhookHealthQuerySchema = z.object({
+  hours: z.coerce.number().int().min(1).max(MAX_HEALTH_HOURS).default(DEFAULT_HEALTH_HOURS),
+});
 
 const NotificationLogQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -173,6 +179,25 @@ export class NotificationsController {
     query: z.output<typeof NotificationLogQuerySchema>,
   ) {
     return this.service.listNotificationLogs(org.orgId, projectId, query);
+  }
+
+  @Post("logs/:logId/replay")
+  replayNotification(
+    @CurrentOrg() org: OrgContext,
+    @Param("projectId") projectId: string,
+    @Param("logId") logId: string,
+  ) {
+    return this.service.replayNotification(org.orgId, projectId, logId);
+  }
+
+  @Get("webhook-health")
+  getWebhookHealth(
+    @CurrentOrg() org: OrgContext,
+    @Param("projectId") projectId: string,
+    @Query({ schema: WebhookHealthQuerySchema })
+    query: z.output<typeof WebhookHealthQuerySchema>,
+  ) {
+    return webhookHealth(org.orgId, projectId, new Date(Date.now() - query.hours * 3_600_000));
   }
 
   @Get("webhooks")
