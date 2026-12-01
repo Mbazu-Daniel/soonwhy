@@ -221,4 +221,32 @@ describe("BillingService", () => {
       service.assertQuota("org-1", "ai_tokens", 100),
     ).resolves.toBeUndefined();
   });
+
+  describe("assertQuota with usage sums that arrive as strings", () => {
+    const serviceWith = (quantity: unknown, limit: number | null) => {
+      const repository = {
+        getSubscription: vi.fn().mockResolvedValue({ subscription: { planId: "plan" }, plan: { name: "starter" } }),
+        getQuota: vi.fn().mockResolvedValue({ limit }),
+        getUsage: vi.fn().mockResolvedValue([{ metric: "rca_invocations", quantity }]),
+        recordBillingEvent: vi.fn(),
+      };
+      return { service: new BillingService(repository as never), repository };
+    };
+
+    it("adds numerically, so 100 used plus 5 is 105 and fits a limit of 200", async () => {
+      const { service, repository } = serviceWith("100", 200);
+      await expect(service.assertQuota("org-1", "rca_invocations", 5)).resolves.toBeUndefined();
+      expect(repository.recordBillingEvent).not.toHaveBeenCalled();
+    });
+
+    it("rejects once usage plus the request really exceeds the limit", async () => {
+      const { service } = serviceWith("198", 200);
+      await expect(service.assertQuota("org-1", "rca_invocations", 5)).rejects.toThrow();
+    });
+
+    it("allows a request that lands exactly on the limit", async () => {
+      const { service } = serviceWith("195", 200);
+      await expect(service.assertQuota("org-1", "rca_invocations", 5)).resolves.toBeUndefined();
+    });
+  });
 });

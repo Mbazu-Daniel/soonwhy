@@ -87,7 +87,7 @@ export class BillingService {
     const periodStart = startOfMonth(at);
     const periodEnd = endOfMonth(at);
     const usage = await this.repository.getUsage(orgId, periodStart, periodEnd);
-    const current = usage.find((item) => item.metric === metric)?.quantity ?? 0;
+    const current = Number(usage.find((item) => item.metric === metric)?.quantity ?? 0);
 
     if (current + additional > limit) {
       await this.repository.recordBillingEvent({

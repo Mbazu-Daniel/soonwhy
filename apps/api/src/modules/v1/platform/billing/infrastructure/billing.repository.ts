@@ -120,7 +120,7 @@ export class BillingRepository {
       if (limit !== null) {
         const [usage] = await tx
           .select({
-            quantity: sql<number>`coalesce(sum(${usageEvents.quantity}), 0)`,
+            quantity: sql`coalesce(sum(${usageEvents.quantity}), 0)`.mapWith(Number),
           })
           .from(usageEvents)
           .where(
@@ -179,7 +179,7 @@ export class BillingRepository {
     return db
       .select({
         metric: usageEvents.metric,
-        quantity: sql<number>`sum(${usageEvents.quantity})`,
+        quantity: sql`sum(${usageEvents.quantity})`.mapWith(Number),
       })
       .from(usageEvents)
       .where(
