@@ -6,7 +6,7 @@ import { Menu, AlertTriangle } from 'lucide-react';
 import { Toaster } from '~/components/ui/sonner';
 import { Skeleton } from '~/components/ui/skeleton';
 import { SidebarProvider, useSidebar } from '~/lib/sidebar-context';
-import { getSessionToken, clearSession } from '~/lib/auth-client';
+import { clearSession } from '~/lib/auth-client';
 import { useProject } from '~/lib/project-context';
 import { api } from '~/lib/api';
 import { CreateProjectDialog } from '~/components/create-project-dialog';
@@ -24,10 +24,9 @@ function OrganizationDashboardLayout() {
   const location = useLocation();
   const { organizationSlug } = Route.useParams();
   const { orgId, projectId, setOrganization, setProject } = useProject();
-  const token = getSessionToken();
 
-  const session = useQuery({ queryKey: ['session'], queryFn: () => api.get<{ user: { id: string } }>('/auth/session'), enabled: !!token, retry: false });
-  const organizations = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations'), enabled: !!token && !!session.data, retry: false });
+  const session = useQuery({ queryKey: ['session'], queryFn: () => api.get<{ user: { id: string } }>('/auth/session'), retry: false });
+  const organizations = useQuery({ queryKey: ['organizations'], queryFn: () => api.get<Organization[]>('/organizations'), enabled: !!session.data, retry: false });
   const organization = organizations.data?.find((item) => item.slug === organizationSlug);
   const projects = useQuery({ queryKey: ['projects', orgId], queryFn: () => api.get<Project[]>('/projects'), enabled: !!orgId && orgId === organization?.id });
 
@@ -37,10 +36,10 @@ function OrganizationDashboardLayout() {
 
   useEffect(() => {
     if (session.isLoading || organizations.isLoading) return;
-    if (!token || !session.data) { clearSession(); void navigate({ to: '/login', replace: true }); return; }
+    if (!session.data) { clearSession(); void navigate({ to: '/login', replace: true }); return; }
     if (!organization) { if (organizations.data) void navigate({ to: '/organizations', replace: true }); return; }
     setOrganization({ id: organization.id, slug: organization.slug });
-  }, [token, session.isLoading, session.data, organizations.isLoading, organizations.data, organization, navigate, setOrganization]);
+  }, [session.isLoading, session.data, organizations.isLoading, organizations.data, organization, navigate, setOrganization]);
 
   useEffect(() => {
     if (!organization || !projects.data) return;
@@ -64,7 +63,7 @@ function OrganizationDashboardLayout() {
     return <DashboardUnavailable onRetry={() => { void session.refetch(); void organizations.refetch(); }} />;
   }
 
-  if (session.isLoading || organizations.isLoading || !token || !session.data || !organization || orgId !== organization.id) return <DashboardLoading />;
+  if (session.isLoading || organizations.isLoading || !session.data || !organization || orgId !== organization.id) return <DashboardLoading />;
 
   return <SidebarProvider><OrganizationDashboardFrame showCreateProject={showCreateProject} /></SidebarProvider>;
 }

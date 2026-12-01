@@ -66,23 +66,25 @@ describe('api request scoping', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends the bearer token and organization header when signed in', async () => {
+  it('sends the session cookie and the organization header', async () => {
     store.set('org_id', 'org_1');
-    store.set('session_token', 'tok');
     fetchMock.mockResolvedValue(respond(200, {}));
 
     await api.get('/projects');
 
-    expect(lastCall().headers).toMatchObject({ Authorization: 'Bearer tok', 'X-Org-Id': 'org_1' });
+    expect(lastCall().init.credentials).toBe('include');
+    expect(lastCall().headers).toMatchObject({ 'X-Org-Id': 'org_1' });
   });
 
-  it('sends no credentials when signed out', async () => {
+  it('never sends a stored token, and deletes one left by an older version', async () => {
+    store.set('session_token', 'tok');
     fetchMock.mockResolvedValue(respond(200, {}));
 
     await api.get('/organizations');
 
     expect(lastCall().headers).not.toHaveProperty('Authorization');
     expect(lastCall().headers).not.toHaveProperty('X-Org-Id');
+    expect(store.has('session_token')).toBe(false);
   });
 });
 

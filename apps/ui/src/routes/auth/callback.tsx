@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { getSession, setSessionToken } from '~/lib/auth-client';
+import { getSession } from '~/lib/auth-client';
 import { firstOrganization } from '~/lib/open-organization';
 import { useProject } from '~/lib/project-context';
 import { OrganizationForm } from '~/components/auth/organization-form';
@@ -26,7 +26,6 @@ function AuthCallback() {
         return;
       }
 
-      setSessionToken(result.data.session.token);
       const organization = await firstOrganization().catch(() => null);
       if (!organization) {
         setNeedsOrganization(true);

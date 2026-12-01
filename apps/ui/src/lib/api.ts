@@ -47,19 +47,13 @@ function authedRequest(path: string, options: RequestInit = {}): { url: string; 
     ...(options.headers as Record<string, string>),
   };
 
-  const token =
-    typeof window !== "undefined"
-      ? localStorage.getItem("session_token")
-      : null;
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
+  if (typeof window !== "undefined") localStorage.removeItem("session_token");
 
   if (orgId) {
     headers["X-Org-Id"] = orgId;
   }
 
-  return { url, init: { ...options, headers } };
+  return { url, init: { ...options, headers, credentials: "include" } };
 }
 
 async function send(path: string, options: RequestInit = {}): Promise<Response> {
@@ -72,7 +66,6 @@ async function send(path: string, options: RequestInit = {}): Promise<Response> 
       parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : { message: res.statusText };
 
     if (res.status === 401 && typeof window !== "undefined") {
-      localStorage.removeItem("session_token");
       localStorage.removeItem("org_id");
       localStorage.removeItem("org_slug");
       localStorage.removeItem("project_id");

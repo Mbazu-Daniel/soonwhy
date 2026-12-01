@@ -105,7 +105,6 @@ function body(pathname: string, options: MockOptions): unknown {
 
 export async function mockApi(page: Page, options: MockOptions = {}): Promise<void> {
   await page.addInitScript(({ org, project }) => {
-    localStorage.setItem('session_token', 'e2e-token');
     localStorage.setItem('org_id', org.id);
     localStorage.setItem('org_slug', org.slug);
     localStorage.setItem('project_id', project.id);

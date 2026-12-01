@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, LogOut, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '~/lib/api';
-import { clearSession, getSessionToken, signOut } from '~/lib/auth-client';
+import { clearSession, signOut } from '~/lib/auth-client';
 import { useProject } from '~/lib/project-context';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent } from '~/components/ui/card';
@@ -33,13 +33,11 @@ interface Project {
 export function ProfileSection() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const token = getSessionToken();
   const { orgId, orgSlug, projectId, projectSlug } = useProject();
 
   const session = useQuery({
     queryKey: ['session'],
     queryFn: () => api.get<SessionUser>('/auth/session'),
-    enabled: !!token,
     retry: false,
   });
   const members = useSettingsMembers(orgId);
@@ -105,7 +103,7 @@ export function ProfileSection() {
   }
 
   async function handleSignOut() {
-    if (token) await signOut(token);
+    await signOut();
     clearSession();
     void navigate({ to: '/login' });
   }

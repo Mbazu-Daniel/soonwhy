@@ -8,6 +8,8 @@ export interface User {
   emailVerified: boolean;
 }
 
+export const LEGACY_SESSION_TOKEN_KEY = 'session_token';
+
 export interface AuthResult {
   data?: { session: { token: string; id: string; expiresAt: string }; user: User };
   error?: { message: string; status: number };
@@ -115,45 +117,33 @@ export function getSocialSignInUrl(provider: 'google' | 'github', callbackPath =
   return `${API_BASE}${API_PREFIX}/auth/social/${provider}?callbackURL=${encodeURIComponent(callbackURL)}`;
 }
 
-export async function signOut(token?: string): Promise<void> {
+export async function signOut(): Promise<void> {
   try {
     await fetch(`${API_BASE}${API_PREFIX}/auth/sign-out`, {
       method: 'POST',
       credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
   } catch {
   }
 }
 
-export async function getSession(token?: string): Promise<AuthResult> {
+export async function getSession(): Promise<AuthResult> {
   try {
     const res = await fetch(`${API_BASE}${API_PREFIX}/auth/session`, {
       credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     const data = await res.json();
     if (!res.ok) return { error: { message: authErrorMessage(data, 'Session expired'), status: res.status } };
+    if (typeof window !== 'undefined') localStorage.removeItem(LEGACY_SESSION_TOKEN_KEY);
     return { data };
   } catch {
     return { error: { message: 'Network error', status: 0 } };
   }
 }
 
-export function setSessionToken(token: string) {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('session_token', token);
-  }
-}
-
-export function getSessionToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('session_token');
-}
-
 export function clearSession() {
   if (typeof window !== 'undefined') {
-    localStorage.removeItem('session_token');
+    localStorage.removeItem(LEGACY_SESSION_TOKEN_KEY);
     localStorage.removeItem('org_id');
     localStorage.removeItem('org_slug');
     localStorage.removeItem('project_id');

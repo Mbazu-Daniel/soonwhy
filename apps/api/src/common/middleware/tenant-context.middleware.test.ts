@@ -68,3 +68,42 @@ describe("TenantContextMiddleware", () => {
     expect(next).toHaveBeenCalledOnce();
   });
 });
+
+describe("TenantContextMiddleware with a session cookie", () => {
+  const cookie = "better-auth.session_token=abc.def";
+  const cookieRequest = (method: string, headers: Record<string, string> = {}) =>
+    ({ method, headers: { cookie, ...headers }, originalUrl: "/api/v1/auth/session" }) as never;
+
+  beforeEach(() => {
+    getSession.mockReset();
+    limit.mockReset();
+    process.env.FRONTEND_URL = "https://app.example.com";
+  });
+
+  it("signs a dashboard read in from the cookie alone", async () => {
+    getSession.mockResolvedValue({ user: { id: "u1" } });
+    const req = cookieRequest("GET") as { user?: { id: string } };
+    const next = vi.fn();
+    await new TenantContextMiddleware().use(req as never, {} as never, next);
+    expect(getSession).toHaveBeenCalledWith({ headers: { cookie } });
+    expect(req.user).toEqual({ id: "u1" });
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it("signs a dashboard write in from the cookie", async () => {
+    getSession.mockResolvedValue({ user: { id: "u1" } });
+    const req = cookieRequest("POST", { origin: "https://app.example.com" }) as { user?: { id: string } };
+    await new TenantContextMiddleware().use(req as never, {} as never, vi.fn());
+    expect(req.user).toEqual({ id: "u1" });
+  });
+
+  it("does not use the cookie for a write from another site", async () => {
+    const req = cookieRequest("POST", { origin: "https://evil.example" }) as { user?: unknown };
+    const next = vi.fn();
+    await new TenantContextMiddleware().use(req as never, {} as never, next);
+    expect(getSession).not.toHaveBeenCalled();
+    expect(req.user).toBeUndefined();
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+});
+

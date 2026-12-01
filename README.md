@@ -71,7 +71,7 @@ Copy `.env.example` for local work or `.env.backend.example` for the production 
 | `REDIS_URL` | api, ingest | Rate limits, cron leases, caches |
 | `BETTER_AUTH_SECRET` | api | Session signing secret. The API refuses to start without it |
 | `BETTER_AUTH_URL` | api | Public API origin |
-| `FRONTEND_URL` | api | Dashboard origin, also allowed for browser uploads |
+| `FRONTEND_URL` | api | Dashboard origin, also allowed for browser uploads. The dashboard signs in with an `HttpOnly` cookie, so this origin and the API must share a registrable domain, and it is the only origin whose cookie-authenticated writes are accepted |
 | `QUICKWIT_URL` | api, ingest | Quickwit search. Default `http://localhost:7280` outside production |
 | `NATS_URL` | api, ingest | Message bus between ingest and the indexer |
 | `INGEST_URL` | api | Where the API reaches ingest for health checks |
