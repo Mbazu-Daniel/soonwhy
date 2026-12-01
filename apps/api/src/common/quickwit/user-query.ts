@@ -5,7 +5,7 @@ const SINGLE_QUOTE = /'/;
 const TENANT_FIELD = /(^|[^\w.])(org_id|project_id)\s*:/i;
 const QUICKWIT_FAILURE = /Quickwit request failed \(400\): ([\s\S]*)$/;
 
-function outsideQuotes(query: string): { text: string; balanced: boolean } {
+export function outsideQuotes(query: string): { text: string; balanced: boolean } {
   let text = "";
   let quoted = false;
   for (let index = 0; index < query.length; index += 1) {
@@ -23,7 +23,7 @@ function outsideQuotes(query: string): { text: string; balanced: boolean } {
   return { text, balanced: !quoted };
 }
 
-function parenthesesBalanced(text: string): boolean {
+export function parenthesesBalanced(text: string): boolean {
   let depth = 0;
   for (const char of text) {
     if (char === "(") depth += 1;

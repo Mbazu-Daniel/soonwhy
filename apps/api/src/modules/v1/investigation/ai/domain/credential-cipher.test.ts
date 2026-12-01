@@ -145,3 +145,13 @@ describe("CredentialCipher", () => {
     expect(other.keyFingerprint).not.toBe(a.keyFingerprint);
   });
 });
+
+describe("credential cipher authentication tag", () => {
+  it("rejects a payload whose tag was truncated", () => {
+    const cipher = CredentialCipher.fromEnv({ SOONWHY_PII_ENCRYPTION_KEY: "ab".repeat(32) });
+    const [iv, tag, data] = cipher.encrypt("sk-secret").split(":") as [string, string, string];
+    const truncated = [iv, Buffer.from(tag, "base64").subarray(0, 12).toString("base64"), data].join(":");
+    expect(() => cipher.decrypt(truncated)).toThrow();
+    expect(cipher.decrypt([iv, tag, data].join(":"))).toBe("sk-secret");
+  });
+});

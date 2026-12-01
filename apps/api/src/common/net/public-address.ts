@@ -10,12 +10,13 @@ const IPV4_BLOCKED: Array<[number, number]> = [
   [0xac100000, 0xfff00000],
   [0xc0000000, 0xffffff00],
   [0xc0000200, 0xffffff00],
+  [0xc0586300, 0xffffff00],
   [0xc0a80000, 0xffff0000],
   [0xc6120000, 0xfffe0000],
   [0xc6336400, 0xffffff00],
   [0xcb007100, 0xffffff00],
   [0xe0000000, 0xf0000000],
-  [0xffffffff, 0xffffffff],
+  [0xf0000000, 0xf0000000],
 ];
 
 function parseIpv4(address: string): number | null {
@@ -68,6 +69,8 @@ export function isPublicIpAddress(rawAddress: string): boolean {
   if ((first & 0xe000) !== 0x2000) return false;
   const second = Number.parseInt(groups[1] ?? "0", 16);
   if (first === 0x2001 && second === 0x0db8) return false;
+  if (first === 0x2001 && second === 0x0000) return false;
+  if (first === 0x2002) return false;
   return true;
 }
 
@@ -111,7 +114,7 @@ export function assertPublicHttpUrlSyntax(urlString: string): URL {
   if (url.username || url.password) {
     throw new UnsafeOutboundUrlError("URLs with credentials are not allowed");
   }
-  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "").toLowerCase();
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal")) {
     throw new UnsafeOutboundUrlError("Private or reserved host");
   }
