@@ -27,6 +27,7 @@ RUN pnpm --filter @soonwhy/backend deploy /out/api \
 FROM node:26-bookworm-slim AS ingest
 WORKDIR /app
 COPY --from=build /out/ingest ./
+USER node
 EXPOSE 3002
 CMD ["node", "dist/main.js"]
 
@@ -35,5 +36,6 @@ WORKDIR /app
 COPY --from=build /out/ui ./
 ENV HOST=0.0.0.0
 ENV PORT=3000
+USER node
 EXPOSE 3000
 CMD ["./node_modules/.bin/vite", "preview", "--host", "0.0.0.0", "--port", "3000"]

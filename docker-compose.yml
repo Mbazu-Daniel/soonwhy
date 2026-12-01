@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soonwhy_password}
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     command: ["redis-server"]
     container_name: soonwhy-redis
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -35,8 +35,8 @@ services:
     image: nats:alpine
     container_name: soonwhy-nats
     ports:
-      - "4222:4222"
-      - "8222:8222"
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
     command: ["-js"]
     volumes:
       - nats_data:/data
@@ -47,7 +47,7 @@ services:
     image: quickwit/quickwit:0.9.3
     container_name: soonwhy-quickwit
     ports:
-      - "7280:7280"
+      - "127.0.0.1:7280:7280"
     volumes:
       - quickwit_data:/quickwit/qwdata
     command: ["run"]
