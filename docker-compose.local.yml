@@ -8,7 +8,7 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - postgres-local-data:/var/lib/postgresql/data
+      - postgres-local-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U soonwhy -d soonwhy"]
       interval: 5s

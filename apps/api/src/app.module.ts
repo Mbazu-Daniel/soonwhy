@@ -39,11 +39,13 @@ import { DetectorSettingsModule } from "./modules/v1/detection/detector-settings
 import { EnvironmentsModule } from "./modules/v1/delivery/environments";
 import { TeamsModule } from "./modules/v1/identity/teams";
 import { DeploymentsModule } from "./modules/v1/delivery/deployments";
+import { DeployImpactModule } from "./modules/v1/delivery/deploy-impact/deploy-impact.module";
 import { BusinessOperationsModule } from "./modules/v1/platform/business-operations/business-operations.module";
 import { InvestigationModule } from "./modules/v1/investigation/investigations/investigation.module";
 import { BillingModule } from "./modules/v1/platform/billing/billing.module";
 import { AiModule } from "./modules/v1/investigation/ai";
 import { ClientEventsModule } from "./modules/v1/telemetry/client-events";
+import { SourceMapsModule } from "./modules/v1/telemetry/source-maps";
 import { IssueLifecycleModule } from "./modules/v1/detection/intelligence/issue-lifecycle.module";
 import { NotificationsModule } from "./modules/v1/notifications";
 import { GithubModule } from "./modules/v1/delivery/github/github.module";
@@ -62,6 +64,8 @@ import { SlosModule } from "./modules/v1/detection/slos/slos.module";
 import { SearchAuditModule } from "./modules/v1/platform/search-audit";
 import { ServiceAccountsModule } from "./modules/v1/identity/service-accounts";
 import { RetentionModule } from "./modules/v1/telemetry/retention/retention.module";
+import { DatabaseQueriesModule } from "./modules/v1/telemetry/database-queries/database-queries.module";
+import { TelemetryErasureModule } from "./modules/v1/telemetry/erasure/erasure.module";
 import { ErrorRegressionsModule } from "./modules/v1/detection/error-regressions/error-regressions.module";
 import { HistoricalAnalysisModule } from "./modules/v1/investigation/historical-analysis/historical-analysis.module";
 import { AlertModule } from "./modules/v1/detection/alert/alert.module";
@@ -100,6 +104,7 @@ const organizationScopedModules = [
   EnvironmentsModule,
   TeamsModule,
   DeploymentsModule,
+  DeployImpactModule,
   BusinessOperationsModule,
   InvestigationModule,
   BillingModule,
@@ -113,6 +118,8 @@ const organizationScopedModules = [
   IngestLimitsModule,
   SlosModule,
   RetentionModule,
+  TelemetryErasureModule,
+  DatabaseQueriesModule,
   MemberContextModule,
   ErrorRegressionsModule,
   HistoricalAnalysisModule,
@@ -152,6 +159,7 @@ const organizationScopedModules = [
     GithubModule,
     SdkDependenciesModule,
     ClientEventsModule,
+    SourceMapsModule,
     StatusPageModule,
     DlqModule,
     IndexHealthModule,

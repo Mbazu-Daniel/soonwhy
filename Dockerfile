@@ -28,7 +28,7 @@ FROM node:26-bookworm-slim AS ingest
 WORKDIR /app
 COPY --from=build /out/ingest ./
 USER node
-EXPOSE 3002
+EXPOSE 3002 4317
 CMD ["node", "dist/main.js"]
 
 FROM node:26-bookworm-slim AS ui

@@ -27,5 +27,5 @@ COPY --from=builder /out/api ./api
 COPY --from=builder /out/ingest ./ingest
 USER node
 WORKDIR /app/api
-EXPOSE 3001 3002
+EXPOSE 3001 3002 4317
 CMD ["sh", "-c", "node dist/common/db/migrate.js && exec node dist/main.js"]
