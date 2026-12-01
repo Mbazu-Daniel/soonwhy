@@ -17,6 +17,7 @@ const DETAIL = {
   traceException: null,
   findingId: null,
   traceIds: ['abc123'],
+  exceptionFrames: [],
   timeline: [{ start: new Date(NOW - 3_600_000).toISOString(), count: 7 }],
   occurrences: [
     {
@@ -28,6 +29,9 @@ const DETAIL = {
       spanId: 'span1',
       stackTrace: 'TypeError: cart is undefined\n    at placeOrder (/app/src/orders.ts:42:7)\n    at Layer.handle (/app/node_modules/express/lib/router/layer.js:95:5)',
       attributes: {},
+      release: '',
+      frames: [],
+      breadcrumbs: [],
     },
   ],
 };

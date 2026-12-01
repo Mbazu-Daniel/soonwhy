@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Clock3, FileSearch, GitBranch, Loader2, Plus } from 'lucide-react';
+import { AlertCircle, Clock3, FileSearch, GitBranch, Loader2, Plus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Card, CardContent } from '~/components/ui/card';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -10,7 +10,7 @@ import { api } from '~/lib/api';
 import { QueryErrorState } from '~/components/query-error-state';
 import { useProject } from '~/lib/project-context';
 import { TimeRangeControl, telemetryRangeParams, type TelemetryRange } from '~/components/telemetry/time-range-control';
-import type { ErrorGroup, FindingResult } from '~/lib/error-groups';
+import { usersLabel, type ErrorGroup, type FindingResult } from '~/lib/error-groups';
 import { IssueStatusBadge } from '~/components/errors/issue-status';
 import { STATUS_FILTERS, countByFilter, matchesFilter } from '~/lib/error-status';
 import type { StatusFilter } from '~/lib/error-status.types';
@@ -128,6 +128,7 @@ function ProjectErrors() {
                           <span className="font-medium text-foreground">{error.service}</span>
                           <span>{error.count.toLocaleString()} occurrences</span>
                           <span className="inline-flex items-center gap-1"><GitBranch className="h-3 w-3" />{error.traceCount.toLocaleString()} traces</span>
+                          {error.userCount > 0 && <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{usersLabel(error.userCount)}</span>}
                           <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" />Last seen {new Date(error.lastSeen).toLocaleString()}</span>
                         </div>
                       </div>

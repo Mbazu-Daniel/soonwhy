@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { formatBytes as formatHost, formatRate } from "./host-metrics-view";
 import { formatBytes as formatIndex } from "./index-health";
+import { formatBytes as formatRedis } from "./redis";
 
 describe.each([
   ["host metrics", formatHost],
   ["index health", formatIndex],
+  ["redis", formatRedis],
 ])("%s formatBytes", (_name, format) => {
   it.each([0.5, 0.001, 0.999, 1, 1023, 1024, 1536, 1_048_576, 5e12, 1e18])("never prints undefined or NaN for %s", (value) => {
     const text = format(value);

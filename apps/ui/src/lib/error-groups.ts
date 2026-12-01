@@ -15,6 +15,7 @@ export interface ErrorGroup {
   service: string;
   level: string;
   count: number;
+  userCount: number;
   traceCount: number;
   firstSeen: string;
   lastSeen: string;
@@ -22,6 +23,29 @@ export interface ErrorGroup {
   spanId: string;
   logId: string;
   exception: string;
+}
+
+export interface FrameContext {
+  line: number;
+  before: string[];
+  text: string;
+  after: string[];
+}
+
+export interface ResolvedFrame {
+  name: string;
+  source: string;
+  line: number;
+  column: number;
+  generatedUrl: string;
+  context: FrameContext | null;
+}
+
+export interface Breadcrumb {
+  type: string;
+  message: string;
+  timestamp: string;
+  data: Record<string, unknown>;
 }
 
 export interface ErrorOccurrence {
@@ -32,6 +56,9 @@ export interface ErrorOccurrence {
   traceId: string;
   spanId: string;
   stackTrace: string;
+  release: string;
+  frames: ResolvedFrame[];
+  breadcrumbs: Breadcrumb[];
   attributes: Record<string, unknown>;
 }
 
@@ -45,6 +72,7 @@ export interface TraceException {
 
 export interface ErrorGroupDetail extends ErrorGroup {
   traceException: TraceException | null;
+  exceptionFrames: ResolvedFrame[];
   findingId: string | null;
   occurrences: ErrorOccurrence[];
   traceIds: string[];
@@ -54,6 +82,10 @@ export interface ErrorGroupDetail extends ErrorGroup {
 export interface FindingResult {
   status: 'created' | 'updated';
   finding: { id: string; title: string };
+}
+
+export function usersLabel(count: number): string {
+  return `${count.toLocaleString()} ${count === 1 ? 'user' : 'users'} affected`;
 }
 
 export function shortId(value: string): string {

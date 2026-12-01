@@ -8,7 +8,7 @@ import { Button } from '~/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { signOut, clearSession, getSessionToken } from '~/lib/auth-client';
-import { AlertTriangle, BarChart3, Bell, BrainCircuit, Check, ChevronDown, ChevronRight, Database, GitBranch, KeyRound, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Send, Server, Settings, Sparkles } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bell, BrainCircuit, Check, ChevronDown, ChevronRight, Database, GitBranch, KeyRound, Layers, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Radio, ScrollText, Send, Server, Settings, Sparkles, Zap } from 'lucide-react';
 import { api } from '~/lib/api';
 import { WorkspaceMenu } from '~/components/workspace-switcher';
 import { CreateProjectDialog } from '~/components/create-project-dialog';
@@ -26,6 +26,10 @@ const navGroups: NavGroup[] = [
     { to: 'logs', label: 'Logs', icon: ScrollText },
     { to: 'traces', label: 'Traces', icon: GitBranch },
     { to: 'metrics', label: 'Metrics', icon: BarChart3 },
+    { to: 'queues', label: 'Queues', icon: Layers },
+    { to: 'websockets', label: 'WebSockets', icon: Radio },
+    { to: 'redis', label: 'Redis', icon: Zap },
+    { to: 'database', label: 'Database', icon: Database },
   ] },
   { label: 'Findings', items: [
     { to: 'intelligence/findings', label: 'Findings', icon: BrainCircuit },

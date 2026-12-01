@@ -7,7 +7,7 @@ export function ruleLabel(type: string): string {
 
 export function splitEvidence(finding: DetectionFinding): { facts: FindingEvidence[]; recommendations: FindingEvidence[] } {
   return {
-    facts: finding.evidence.filter((item) => item.kind !== 'recommendation'),
+    facts: finding.evidence.filter((item) => item.kind !== 'recommendation' && item.kind !== 'correlation'),
     recommendations: finding.evidence.filter((item) => item.kind === 'recommendation'),
   };
 }
@@ -49,4 +49,30 @@ export function statusActions(status: FindingStatus): Array<{ to: FindingStatus;
 
 export function statusLabel(status: FindingStatus): string {
   return FINDING_STATUS_TABS.find((tab) => tab.value === status)?.label ?? status;
+}
+
+export interface LikelyCause {
+  findingId: string;
+  title: string;
+  type: string;
+  service: string;
+  confidence: 'high' | 'medium' | 'low';
+  reason: string;
+}
+
+export function likelyCauses(finding: DetectionFinding): LikelyCause[] {
+  return finding.evidence.flatMap((item) => {
+    if (item.kind !== 'correlation') return [];
+    const context = item.context ?? {};
+    const confidence = context.confidence;
+    if (typeof context.findingId !== 'string' || (confidence !== 'high' && confidence !== 'medium' && confidence !== 'low')) return [];
+    return [{
+      findingId: context.findingId,
+      title: String(item.value),
+      type: String(context.type ?? ''),
+      service: String(context.service ?? ''),
+      confidence,
+      reason: String(context.reason ?? ''),
+    }];
+  });
 }

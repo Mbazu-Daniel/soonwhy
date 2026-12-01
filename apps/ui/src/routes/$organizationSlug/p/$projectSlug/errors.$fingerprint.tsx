@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ArrowLeft, Clock3, ExternalLink, GitBranch, ScrollText } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Clock3, ExternalLink, GitBranch, ListOrdered, ScrollText, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Card, CardContent } from '~/components/ui/card';
 import { Badge } from '~/components/ui/badge';
@@ -15,7 +15,8 @@ import { StackTraceView } from '~/components/errors/stack-trace-view';
 import { TraceExceptionView } from '~/components/errors/trace-exception-view';
 import { IssueStatusActions } from '~/components/errors/issue-status';
 import { ErrorAnalysisDrawer } from '~/components/errors/error-analysis-drawer';
-import { shortId, type ErrorGroupDetail } from '~/lib/error-groups';
+import { BreadcrumbList } from '~/components/errors/breadcrumb-list';
+import { shortId, usersLabel, type ErrorGroupDetail } from '~/lib/error-groups';
 
 interface ErrorSearch { range: TelemetryRange; environment?: string }
 
@@ -80,6 +81,9 @@ function ErrorDetail() {
 
   const peak = Math.max(1, ...group.timeline.map((bucket) => bucket.count));
   const stack = occurrence?.stackTrace || group.exception;
+  const sourceMaps = occurrence?.stackTrace
+    ? { release: occurrence.release, frames: occurrence.frames }
+    : { release: group.occurrences[0]?.release ?? '', frames: group.exceptionFrames };
 
   return (
     <div className="min-h-full space-y-5 pb-8">
@@ -95,6 +99,7 @@ function ErrorDetail() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
           <span>{group.count.toLocaleString()} occurrences</span>
           <span className="inline-flex items-center gap-1"><GitBranch className="h-3 w-3" />{group.traceCount.toLocaleString()} traces</span>
+          {group.userCount > 0 && <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{usersLabel(group.userCount)}</span>}
           <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" />First seen {new Date(group.firstSeen).toLocaleString()}</span>
           <span>Last seen {new Date(group.lastSeen).toLocaleString()}</span>
           <span className="font-mono">ID {group.fingerprint}</span>
@@ -128,9 +133,17 @@ function ErrorDetail() {
         <Card className="border-border shadow-none">
           <CardContent className="space-y-3 p-5">
             <p className="text-sm font-medium">Stack trace</p>
-            {stack ? <StackTraceView stack={stack} /> : group.traceException ? <TraceExceptionView exception={group.traceException} /> : <p className="text-sm text-muted-foreground">No stack trace was captured for this error. HTTP status errors carry no stack; log it with captureError to get one.</p>}
+            {stack ? <StackTraceView key={occurrence?.id ?? 'group'} stack={stack} sourceMaps={sourceMaps} /> : group.traceException ? <TraceExceptionView exception={group.traceException} sourceMaps={sourceMaps} /> : <p className="text-sm text-muted-foreground">No stack trace was captured for this error. HTTP status errors carry no stack; log it with captureError to get one.</p>}
           </CardContent>
         </Card>
+        {occurrence && occurrence.breadcrumbs.length > 0 && (
+          <Card className="border-border shadow-none">
+            <CardContent className="space-y-3 p-5">
+              <p className="flex items-center gap-2 text-sm font-medium"><ListOrdered className="h-4 w-4" />Before the error</p>
+              <BreadcrumbList key={occurrence.id} breadcrumbs={occurrence.breadcrumbs} />
+            </CardContent>
+          </Card>
+        )}
         <Card className="border-border shadow-none">
           <CardContent className="space-y-3 p-5">
             <div className="flex items-center justify-between">

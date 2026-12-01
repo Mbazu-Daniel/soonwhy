@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~
 import { QueryErrorState } from '~/components/query-error-state';
 import { api } from '~/lib/api';
 import { useProject } from '~/lib/project-context';
-import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from '~/lib/api-key-scopes';
+import { MCP_READ_SCOPE, MCP_WRITE_SCOPE, SOURCEMAPS_WRITE_SCOPE } from '~/lib/api-key-scopes';
 import { McpConnectGuide } from '~/components/mcp-connect-guide';
 import type { ApiKey } from '~/lib/types';
 
@@ -232,11 +232,15 @@ function CreateKeyDialog({
   const [name, setName] = useState('');
   const [mcpAccess, setMcpAccess] = useState(false);
   const [mcpWrite, setMcpWrite] = useState(false);
+  const [sourceMaps, setSourceMaps] = useState(false);
 
   const create = useMutation({
     mutationFn: () => api.post<ApiKey>(`/projects/${projectId}/api-keys`, {
-      name: name.trim() || (mcpAccess ? 'MCP key' : 'Ingestion key'),
-      scopes: mcpAccess ? (mcpWrite ? [MCP_READ_SCOPE, MCP_WRITE_SCOPE] : [MCP_READ_SCOPE]) : [],
+      name: name.trim() || (sourceMaps ? 'Source map key' : mcpAccess ? 'MCP key' : 'Ingestion key'),
+      scopes: [
+        ...(mcpAccess ? (mcpWrite ? [MCP_READ_SCOPE, MCP_WRITE_SCOPE] : [MCP_READ_SCOPE]) : []),
+        ...(sourceMaps ? [SOURCEMAPS_WRITE_SCOPE] : []),
+      ],
     }),
     onSuccess: (key) => {
       onCreated(key);
@@ -285,6 +289,13 @@ function CreateKeyDialog({
               </span>
             </label>
           )}
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={sourceMaps} onChange={(event) => setSourceMaps(event.target.checked)} />
+            <span>
+              Allow source map uploads
+              <span className="block text-xs text-muted-foreground">Lets your build upload source maps so minified browser errors show your original code. Use a separate key kept in CI, never in browser code.</span>
+            </span>
+          </label>
           {create.isError && <p role="alert" className="text-sm text-destructive">Could not create the key. Try again.</p>}
           <Button type="submit" className="w-full" disabled={create.isPending}>
             {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
