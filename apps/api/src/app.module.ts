@@ -54,6 +54,8 @@ import { SyntheticProbesModule } from "./modules/v1/detection/synthetic-probes";
 import { StatusPageModule } from "./modules/v1/delivery/status-page/status-page.module";
 import { CanaryModule } from "./modules/v1/detection/canary/canary.module";
 import { DlqModule } from "./modules/v1/telemetry/dlq/dlq.module";
+import { QueueCommandsModule } from "./modules/v1/telemetry/queue-commands/queue-commands.module";
+import { SdkQueueCommandsModule } from "./modules/v1/telemetry/queue-commands/sdk-queue-commands.module";
 import { IngestHealthModule } from "./modules/v1/telemetry/ingest-health/ingest-health.module";
 import { IndexHealthModule } from "./modules/v1/telemetry/index-health";
 import { PipelineLagModule } from "./modules/v1/telemetry/pipeline-lag/pipeline-lag.module";
@@ -83,6 +85,7 @@ import { TelemetryModule } from "./common/telemetry";
 import { selfObservabilityEnabled } from "./common/telemetry/self-observability";
 
 const organizationScopedModules = [
+  QueueCommandsModule,
   ApiKeysModule,
   HostsModule,
   ServicesModule,
@@ -162,6 +165,7 @@ const organizationScopedModules = [
     SourceMapsModule,
     StatusPageModule,
     DlqModule,
+    SdkQueueCommandsModule,
     IndexHealthModule,
     SearchAuditModule,
     ServiceAccountsModule,

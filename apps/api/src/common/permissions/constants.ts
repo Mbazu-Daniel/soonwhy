@@ -9,6 +9,8 @@ export const CONTROLLER_POLICY: Record<string, RoutePolicy> = {
   AutoAnalysisController: "admin",
   ClientEventsController: "public",
   SdkDependenciesController: "public",
+  SdkQueueCommandsController: "public",
+  QueueCommandsController: "member",
   DetectorConfigController: "admin",
   DetectorSettingsController: "admin",
   DlqController: "platform",
