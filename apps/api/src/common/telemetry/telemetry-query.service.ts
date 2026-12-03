@@ -7,6 +7,8 @@ import type { TelemetryRange, TelemetryQuery } from "./telemetry-query.service.t
 
 @Injectable()
 export class TelemetryQueryService {
+  private readonly inFlight = new Map<string, Promise<unknown>>();
+
   constructor(private readonly quickwit: QuickwitService) {}
 
   range(from?: string, to?: string): TelemetryRange {
@@ -35,11 +37,22 @@ export class TelemetryQueryService {
     options: Omit<QuickwitSearchInput, "query" | "startTimestamp" | "endTimestamp"> = {},
   ) {
     const filters = query.filters?.filter(Boolean) ?? [];
-    return searchTenant<T>(this.quickwit, index, query, {
+    const input = {
       ...options,
       filter: filters.join(" AND "),
       startTimestamp: quickwitTimestamp(query.from),
       endTimestamp: quickwitTimestamp(query.to),
+    };
+    const key = JSON.stringify([index, query.orgId, query.projectId, query.from, query.to, filters, options]);
+    const existing = this.inFlight.get(key);
+    if (existing) return existing as Promise<Awaited<ReturnType<typeof searchTenant<T>>>>;
+
+    const request = searchTenant<T>(this.quickwit, index, query, input).finally(() => {
+      if (this.inFlight.get(key) === request) this.inFlight.delete(key);
     });
+    // Coalescing is an optimization, so bypass it under an extreme burst
+    // rather than allowing unique query keys to grow memory without bound.
+    if (this.inFlight.size < 1000) this.inFlight.set(key, request);
+    return request;
   }
 }
