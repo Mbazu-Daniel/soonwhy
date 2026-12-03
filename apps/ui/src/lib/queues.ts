@@ -35,6 +35,19 @@ export interface FailedJob {
   willRetry: boolean;
   failedReason: string;
   jobData?: string;
+  stacktrace?: string;
+  durationMs?: number;
+  waitMs?: number;
+}
+
+export interface CompletedJob {
+  timestamp: string;
+  queue: string;
+  jobId: string;
+  jobName: string;
+  attemptsMade: number;
+  durationMs?: number;
+  waitMs?: number;
 }
 
 export interface QueuePoint extends QueueCounts {

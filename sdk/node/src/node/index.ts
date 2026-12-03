@@ -23,7 +23,7 @@ export { monitorQueue } from "./queues.js";
 export { QUEUE_JOBS_METRIC } from "./queues.constants.js";
 export type { QueueLike, QueueMonitor, QueueMonitorOptions } from "./queues.types.js";
 export { monitorWorker } from "./workers.js";
-export { JOB_DURATION_METRIC, JOB_FAILED_EVENT, JOB_WAIT_METRIC } from "./queues.constants.js";
+export { JOB_COMPLETED_EVENT, JOB_DURATION_METRIC, JOB_FAILED_EVENT, JOB_WAIT_METRIC } from "./queues.constants.js";
 export type { JobLike, WorkerLike, WorkerMonitorOptions } from "./queues.types.js";
 export { monitorWebSocketServer } from "./websockets.js";
 export type { SocketLike, WebSocketMonitorOptions, WebSocketServerLike } from "./websockets.types.js";
