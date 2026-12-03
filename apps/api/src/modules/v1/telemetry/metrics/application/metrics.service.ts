@@ -112,6 +112,22 @@ export class MetricsService {
     return { jobs };
   }
 
+  async getCompletedJobs(
+    orgId: string,
+    input: { projectId: string; queue?: string; from?: string; to?: string; limit?: number },
+  ) {
+    const jobs = await this.metricsRepository.queryCompletedJobs({
+      orgId,
+      projectId: input.projectId,
+      from: input.from ?? new Date(Date.now() - 86_400_000).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+      limit: input.limit ?? 50,
+      ...(input.queue ? { queue: input.queue } : {}),
+    });
+
+    return { jobs };
+  }
+
   async getWebSocketMetrics(
     orgId: string,
     input: { projectId: string; from?: string; to?: string; interval?: string },

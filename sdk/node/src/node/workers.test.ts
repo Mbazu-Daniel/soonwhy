@@ -97,4 +97,49 @@ describe("monitorWorker", () => {
 
     expect(listeners.size).toBe(0);
   });
+
+  it("logs a completed event only when asked", () => {
+    const quiet = fakeWorker();
+    const quietSdk = client();
+    monitorWorker(quiet.worker as never, { client: quietSdk });
+    (quiet.listeners.get("completed") as (job: JobLike) => void)(job);
+    expect(quietSdk.captureLog).not.toHaveBeenCalled();
+
+    const { worker, listeners } = fakeWorker();
+    const sdk = client();
+    monitorWorker(worker as never, { client: sdk, captureCompleted: true });
+    (listeners.get("completed") as (job: JobLike) => void)(job);
+
+    const log = sdk.captureLog.mock.calls[0]![0];
+    expect(log.level).toBe("info");
+    expect(log.attributes).toMatchObject({ event: "bullmq.job.completed", queue: "emails", jobId: "42", jobName: "welcome", durationMs: 300, waitMs: 500 });
+    expect(log.attributes).not.toHaveProperty("jobData");
+  });
+
+  it("adds processing time to failed jobs and a stack trace only when asked", () => {
+    const plain = fakeWorker();
+    const plainSdk = client();
+    monitorWorker(plain.worker as never, { client: plainSdk });
+    (plain.listeners.get("failed") as (job: JobLike, error: Error) => void)(job, new Error("x"));
+    expect(plainSdk.captureLog.mock.calls[0]![0].attributes).toMatchObject({ durationMs: 300 });
+    expect(plainSdk.captureLog.mock.calls[0]![0].attributes).not.toHaveProperty("stacktrace");
+
+    const { worker, listeners } = fakeWorker();
+    const sdk = client();
+    monitorWorker(worker as never, { client: sdk, captureStacktrace: true });
+    (listeners.get("failed") as (job: JobLike, error: Error) => void)({ ...job, stacktrace: ["Error: x", "    at send (mail.ts:9)"] }, new Error("x"));
+    expect(sdk.captureLog.mock.calls[0]![0].attributes.stacktrace).toBe("Error: x\n    at send (mail.ts:9)");
+  });
+});
+
+describe("monitorWorker attempts", () => {
+  it("counts a job with zero configured attempts as having one", () => {
+    const { worker, listeners } = fakeWorker();
+    const sdk = client();
+    monitorWorker(worker as never, { client: sdk });
+
+    (listeners.get("failed") as (job: JobLike, error: Error) => void)({ ...job, opts: { attempts: 0 } }, new Error("boom"));
+
+    expect(sdk.captureLog.mock.calls[0]![0].attributes).toMatchObject({ maxAttempts: 1, willRetry: false });
+  });
 });

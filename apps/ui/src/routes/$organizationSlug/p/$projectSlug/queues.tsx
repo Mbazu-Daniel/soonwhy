@@ -10,7 +10,7 @@ import { useProject } from '~/lib/project-context';
 import { TimeRangeControl, telemetryRangeParams, type TelemetryRange } from '~/components/telemetry/time-range-control';
 import { metricsInterval } from '~/lib/metrics-interval';
 import { QueueChart } from '~/components/queues/queue-chart';
-import { FailedJobs } from '~/components/queues/failed-jobs';
+import { QueueJobs } from '~/components/queues/queue-jobs';
 import { formatMsValue } from '~/lib/format-ms';
 import { HEALTH_DOT, HEALTH_LABEL, queueHealth, queuePoints, type QueueSummary } from '~/lib/queues';
 
@@ -120,9 +120,9 @@ function QueuesPage() {
                   aria-expanded={openQueue === queue.name}
                   onClick={() => setOpenQueue(openQueue === queue.name ? null : queue.name)}
                 >
-                  {openQueue === queue.name ? 'Hide failed jobs' : 'Show failed jobs'}
+                  {openQueue === queue.name ? 'Hide jobs' : 'Show jobs'}
                 </button>
-                {openQueue === queue.name && <FailedJobs projectId={projectId} queue={queue.name} range={range} from={from} to={to} />}
+                {openQueue === queue.name && <QueueJobs projectId={projectId} queue={queue.name} range={range} from={from} to={to} />}
               </div>
             </CardContent>
           </Card>

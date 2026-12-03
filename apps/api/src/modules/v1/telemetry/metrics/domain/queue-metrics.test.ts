@@ -56,7 +56,7 @@ describe("queueSearch", () => {
   });
 });
 
-import { failedJobsSearch, timingsByQueue, toFailedJob, withTimings } from "./queue-metrics";
+import { completedJobsSearch, failedJobsSearch, timingsByQueue, toCompletedJob, toFailedJob, withTimings } from "./queue-metrics";
 
 describe("timingsByQueue", () => {
   it("reads duration and wait percentiles per queue", () => {
@@ -151,5 +151,44 @@ describe("histogram job timings", () => {
 
     expect(combineTimings(events, histograms).get("emails")).toEqual({ jobs: 13, durationP50: 20, durationP95: 40, waitP95: 5 });
     expect(combineTimings(events, histograms).get("billing")!.jobs).toBe(2);
+  });
+});
+
+describe("failed job detail", () => {
+  it("carries the stack trace and processing time when the SDK sent them", () => {
+    const attributes = { event: "bullmq.job.failed", queue: "emails", jobId: "7", attemptsMade: 1, maxAttempts: 1, failedReason: "x", stacktrace: "Error: x\n  at send", durationMs: "120", waitMs: 40 };
+
+    expect(toFailedJob({ timestamp: "t", attributes })).toMatchObject({ stacktrace: "Error: x\n  at send", durationMs: 120, waitMs: 40 });
+  });
+
+  it("leaves detail fields out when they are absent or not numbers", () => {
+    const job = toFailedJob({ timestamp: "t", attributes: { event: "bullmq.job.failed", queue: "q", durationMs: "soon" } });
+
+    expect(job).not.toHaveProperty("stacktrace");
+    expect(job).not.toHaveProperty("durationMs");
+    expect(job).not.toHaveProperty("waitMs");
+  });
+});
+
+describe("completed jobs", () => {
+  it("filters by the completed event and caps the limit", () => {
+    const search = completedJobsSearch({ from: "2026-11-23T00:00:00Z", to: "2026-11-24T00:00:00Z", queue: "emails", limit: 5000 });
+
+    expect(search.filter).toContain("bullmq.job.completed");
+    expect(search.filter).not.toContain("bullmq.job.failed");
+    expect(search.filter).toContain("emails");
+    expect(search.maxHits).toBe(100);
+  });
+
+  it("reads a completed job from object or JSON-string attributes", () => {
+    const attributes = { event: "bullmq.job.completed", queue: "emails", jobId: "9", jobName: "welcome", attemptsMade: 1, durationMs: 300, waitMs: 500 };
+
+    expect(toCompletedJob({ timestamp: "t", attributes })).toEqual({ timestamp: "t", queue: "emails", jobId: "9", jobName: "welcome", attemptsMade: 1, durationMs: 300, waitMs: 500 });
+    expect(toCompletedJob({ timestamp: "t", attributes: JSON.stringify(attributes) })?.jobId).toBe("9");
+  });
+
+  it("drops rows that are not completed-job logs", () => {
+    expect(toCompletedJob({ timestamp: "t", attributes: { event: "bullmq.job.failed" } })).toBeUndefined();
+    expect(toCompletedJob({ attributes: { event: "bullmq.job.completed" } })).toBeUndefined();
   });
 });

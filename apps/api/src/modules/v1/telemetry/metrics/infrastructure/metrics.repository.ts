@@ -18,8 +18,8 @@ import type { WebSocketAbnormalBucket, WebSocketSeriesBucket, WebSocketTotalsBuc
 import { bufferPoolSearch, cacheHitByInstance, withCacheHit } from "../domain/mysql-counters";
 import { counterDeltas, cumulativeCounterSearch, withCounterDeltas } from "../domain/redis-counters";
 import type { CounterSource } from "../domain/redis-counters.types";
-import { combineTimings, failedJobsSearch, histogramTimingSearch, histogramTimingsByQueue, queueSearch, summarizeQueues, timingSearch, timingsByQueue, toFailedJob, withTimings } from "../domain/queue-metrics";
-import type { FailedJob, QueueBucket, QueueTimingBucket } from "../domain/queue-metrics.types";
+import { combineTimings, completedJobsSearch, failedJobsSearch, histogramTimingSearch, histogramTimingsByQueue, queueSearch, summarizeQueues, timingSearch, timingsByQueue, toCompletedJob, toFailedJob, withTimings } from "../domain/queue-metrics";
+import type { CompletedJob, FailedJob, QueueBucket, QueueTimingBucket } from "../domain/queue-metrics.types";
 import { mergeHostMetrics, trafficSearch, utilizationSearch } from "../domain/host-metrics";
 import { CPU_UTILIZATION } from "../domain/host-metrics.constants";
 import type { HostLevelBucket, HostMetricsBucket, HostTrafficBucket } from "../domain/host-metrics.types";
@@ -385,6 +385,21 @@ export class MetricsRepository {
     const result = await searchTenant<{ timestamp?: string; attributes?: unknown }>(this.quickwit, "logs", params, failedJobsSearch(params));
     return (result.hits ?? []).flatMap((hit) => {
       const job = toFailedJob(quickwitSource<{ timestamp?: string; attributes?: unknown }>(hit) ?? {});
+      return job ? [job] : [];
+    });
+  }
+
+  async queryCompletedJobs(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    queue?: string;
+    limit: number;
+  }): Promise<CompletedJob[]> {
+    const result = await searchTenant<{ timestamp?: string; attributes?: unknown }>(this.quickwit, "logs", params, completedJobsSearch(params));
+    return (result.hits ?? []).flatMap((hit) => {
+      const job = toCompletedJob(quickwitSource<{ timestamp?: string; attributes?: unknown }>(hit) ?? {});
       return job ? [job] : [];
     });
   }
