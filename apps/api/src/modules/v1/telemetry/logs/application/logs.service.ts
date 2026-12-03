@@ -3,7 +3,7 @@ import { assertSafeUserQuery, userQueryFailure } from "../../../../../common/qui
 import { LogsRepository } from "../infrastructure/logs.repository";
 import { type LogFilter, type RawLogRow } from "../domain/logs.repository.types";
 import type { ExportLogsInput, GetContextInput, GetFieldValuesInput, GetLogsInput } from "../domain/dto";
-import { EXPORT_PAGE_SIZE } from "../domain/logs.constants";
+import { EXPORT_PAGE_SIZE, HISTOGRAM_MAX_RANGE_MS } from "../domain/logs.constants";
 import { splitContext } from "./log-context";
 import { exportFile, toCsv, toNdjson } from "./log-export";
 import { assertQueryableField, fieldNamesFromSample, parseAttributes } from "../domain/log-fields";
@@ -89,13 +89,23 @@ export class LogsService {
     const filter = this.filterOf(orgId, input);
     const limit = input.limit ?? 50;
     const offset = decodeOffset(input.cursor);
-    const { rows, total } = await this.guarded(() =>
-      this.logsRepository.queryLogs({ ...filter, limit, offset }),
+    const includeHistogram = input.histogram === "true" &&
+      Date.parse(filter.from) >= Date.parse(filter.to) - HISTOGRAM_MAX_RANGE_MS;
+    const { rows, total, aggregations } = await this.guarded(() =>
+      this.logsRepository.queryLogs({ ...filter, limit, offset }, includeHistogram),
     );
     return {
       data: rows.map(toLogEntry),
       nextCursor: nextOffsetCursor(offset, rows.length, limit),
       total,
+      ...(includeHistogram && aggregations ? {
+        histogram: {
+          timeline: aggregations.timeline,
+          levels: aggregations.levels,
+          services: aggregations.services,
+          total,
+        },
+      } : {}),
     };
   }
 }

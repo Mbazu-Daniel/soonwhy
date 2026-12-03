@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { quickwitTerm } from "../../../../../common/quickwit/query";
 import { TelemetryQueryService } from "../../../../../common/telemetry";
 import { clampHistogramStart, histogramInterval } from "../domain/histogram-interval";
-import { CONTEXT_WINDOW_MS, FIELD_SAMPLE_SIZE, SAME_SECOND_LINES } from "../domain/logs.constants";
+import { CONTEXT_WINDOW_MS, FIELD_SAMPLE_SIZE, HISTOGRAM_MAX_RANGE_MS, SAME_SECOND_LINES } from "../domain/logs.constants";
 import type { RawLogRow, LogFilter } from "../domain/logs.repository.types";
 
 interface TermBuckets {
@@ -52,17 +52,32 @@ export class LogsRepository {
     return { aggregations: result.aggregations ?? {}, total: result.num_hits };
   }
 
-  async queryLogs(params: LogFilter & { limit: number; offset: number }) {
+  async queryLogs(params: LogFilter & { limit: number; offset: number }, includeHistogram = false) {
+    const coveredByHistogram =
+      Date.parse(params.from) >= Date.parse(params.to) - HISTOGRAM_MAX_RANGE_MS;
+    const from = params.from;
+    const aggregations = includeHistogram && coveredByHistogram ? {
+      timeline: {
+        date_histogram: {
+          field: "timestamp",
+          fixed_interval: histogramInterval(from, params.to),
+          min_doc_count: 0,
+        },
+      },
+      levels: { terms: { field: "level", size: 10 } },
+      services: { terms: { field: "service", size: 25 } },
+    } : undefined;
     const result = await this.telemetryQuery.search<RawLogRow>("logs", scopeOf(params), {
       maxHits: params.limit,
       startOffset: params.offset,
       sortBy: ["timestamp:desc"],
+      ...(aggregations ? { aggregations } : {}),
     });
     const rows = result.hits.flatMap((hit) => {
       const source = (hit as { _source?: RawLogRow })._source ?? (hit as unknown as RawLogRow);
       return source ? [source] : [];
     });
-    return { rows, total: result.num_hits };
+    return { rows, total: result.num_hits, ...(result.aggregations ? { aggregations: result.aggregations } : {}) };
   }
 
   async queryFieldSample(params: LogFilter): Promise<Array<{ attributes?: unknown }>> {

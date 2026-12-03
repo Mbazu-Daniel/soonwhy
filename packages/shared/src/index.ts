@@ -1,6 +1,7 @@
 export { NatsService } from "./nats/service";
 export { type NatsMessageHandler, type NatsServiceOptions } from "./nats/service.types";
 export { generateEventId } from "./telemetry-identity/event-id";
+export { DASHBOARD_OVERVIEW_CACHE_TTL_SECONDS, TELEMETRY_HISTOGRAM_MAX_RANGE_MS } from "./telemetry/constants";
 export { requiredEnvInProduction } from "./env";
 export { RateLimiter } from "./redis/rate-limit";
 export { createRedisClient, type RedisClient } from "./redis/client";

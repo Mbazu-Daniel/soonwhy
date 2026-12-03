@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { Skeleton } from '~/components/ui/skeleton';
 import { fieldLabel, groupLogFields } from '~/lib/log-field-groups';
 import { sameChip } from '~/lib/log-query';
-import type { LogFieldName, LogFilterChip } from '~/lib/log-types';
+import type { LogFieldName, LogFieldValue, LogFilterChip } from '~/lib/log-types';
 import { useLogFields, useLogFieldValues, type LogSearchParams } from '~/lib/use-log-search';
 
 interface FieldPanelProps {
@@ -12,14 +12,12 @@ interface FieldPanelProps {
   onFilter: (field: string, value: string, negate: boolean) => void;
 }
 
-function FieldValues({ search, chips, field, onFilter }: FieldPanelProps & { field: string }) {
-  const { data, isLoading } = useLogFieldValues(search, field);
-  if (isLoading) return <Skeleton className="mx-3 mb-2 h-12" />;
-  if (!data?.data.length) return <p className="px-3 pb-2 text-[11px] text-[#6E6E70]">No values in this range</p>;
-  const total = data.data.reduce((sum, item) => sum + item.count, 0) || 1;
+function FieldValueList({ values, chips, field, onFilter }: Pick<FieldPanelProps, 'chips' | 'onFilter'> & { field: string; values: LogFieldValue[] }) {
+  if (!values.length) return <p className="px-3 pb-2 text-[11px] text-[#6E6E70]">No values in this range</p>;
+  const total = values.reduce((sum, item) => sum + item.count, 0) || 1;
   return (
     <ul className="space-y-0.5 px-2 pb-2">
-      {data.data.map((item) => {
+      {values.map((item) => {
         const included = chips.some((chip) => sameChip(chip, { field, value: item.value, negate: false }));
         const excluded = chips.some((chip) => sameChip(chip, { field, value: item.value, negate: true }));
         return (
@@ -29,10 +27,10 @@ function FieldValues({ search, chips, field, onFilter }: FieldPanelProps & { fie
               type="button"
               disabled={included}
               title={included ? `Already filtering ${item.value}` : `Only show ${item.value}`}
-              className="relative flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left disabled:cursor-default"
+              className={`relative flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left disabled:cursor-default ${included ? 'text-[#ACFC15]' : excluded ? 'text-[#8A1C13] line-through' : ''}`}
               onClick={() => onFilter(field, item.value, false)}
             >
-              <span className={`min-w-0 flex-1 truncate ${included ? 'text-[#ACFC15]' : excluded ? 'text-[#8A1C13] line-through' : ''}`}>{item.value}</span>
+              <span className="min-w-0 flex-1 truncate">{item.value}</span>
               <span className="tabular-nums text-[#6E6E70]">{item.count.toLocaleString()}</span>
             </button>
             <button
@@ -51,15 +49,25 @@ function FieldValues({ search, chips, field, onFilter }: FieldPanelProps & { fie
   );
 }
 
+function FieldValues({ search, chips, field, onFilter }: FieldPanelProps & { field: string }) {
+  const { data, isLoading } = useLogFieldValues(search, field);
+  if (isLoading) return <Skeleton className="mx-3 mb-2 h-12" />;
+  return <FieldValueList values={data?.data ?? []} chips={chips} field={field} onFilter={onFilter} />;
+}
+
 function SectionTitle({ children }: { children: string }) {
   return <p className="px-3 pb-1 pt-3 text-[10px] font-medium uppercase tracking-wide text-[#6E6E70]">{children}</p>;
 }
 
-function QuickField(props: FieldPanelProps & { field: LogFieldName }) {
+function QuickField(props: FieldPanelProps & { field: LogFieldName; values?: LogFieldValue[]; loading?: boolean }) {
   return (
     <div>
       <p className="px-3 pt-2 text-xs font-medium">{fieldLabel(props.field.name)}</p>
-      <FieldValues {...props} field={props.field.name} />
+      {props.loading
+        ? <Skeleton className="mx-3 mb-2 h-12" />
+        : props.values
+        ? <FieldValueList values={props.values} chips={props.chips} field={props.field.name} onFilter={props.onFilter} />
+        : <FieldValues {...props} field={props.field.name} />}
     </div>
   );
 }
@@ -78,7 +86,7 @@ function FieldRow(props: FieldPanelProps & { field: LogFieldName; open: boolean;
   );
 }
 
-export function LogFieldPanel({ search, chips, onFilter }: FieldPanelProps) {
+export function LogFieldPanel({ search, chips, onFilter, quickValues, quickValuesLoading }: FieldPanelProps & { quickValues?: Partial<Record<'level' | 'service', LogFieldValue[]>>; quickValuesLoading?: boolean }) {
   const { data, isLoading } = useLogFields(search);
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -107,7 +115,7 @@ export function LogFieldPanel({ search, chips, onFilter }: FieldPanelProps) {
           {groups.quick.length > 0 && (
             <>
               <SectionTitle>Quick filters</SectionTitle>
-              {groups.quick.map((field) => <QuickField key={field.name} search={search} chips={chips} onFilter={onFilter} field={field} />)}
+              {groups.quick.map((field) => <QuickField key={field.name} search={search} chips={chips} onFilter={onFilter} field={field} values={quickValues?.[field.name as 'level' | 'service']} loading={quickValuesLoading} />)}
             </>
           )}
           {groups.core.length > 0 && (

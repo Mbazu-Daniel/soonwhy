@@ -15,6 +15,7 @@ export const getLogsSchema = z.object({
   q: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(50),
   cursor: z.string().optional(),
+  histogram: z.literal("true").optional(),
 });
 
 export const getFieldValuesSchema = getLogsSchema.extend({
@@ -31,7 +32,7 @@ export const getContextSchema = z.object({
   lines: z.coerce.number().int().min(1).max(MAX_CONTEXT_LINES).optional().default(DEFAULT_CONTEXT_LINES),
 });
 
-export const exportLogsSchema = getLogsSchema.omit({ cursor: true, limit: true }).extend({
+export const exportLogsSchema = getLogsSchema.omit({ cursor: true, limit: true, histogram: true }).extend({
   format: z.enum(["ndjson", "csv"]).optional().default("ndjson"),
   limit: z.coerce.number().int().min(1).max(MAX_RESULT_WINDOW).optional().default(DEFAULT_EXPORT_ROWS),
 });

@@ -19,7 +19,7 @@ import { logWindow, refreshMs, type LogRange } from '~/lib/log-range';
 import type { LogFilterChip } from '~/lib/log-types';
 import { viewFromSearch, type LogsSearch, type LogViewState } from '~/lib/log-view';
 import { useSharedView } from '~/lib/use-saved-views';
-import { useLogHistogram, useLogPages, type LogSearchParams } from '~/lib/use-log-search';
+import { canCombineLogHistogram, quickValuesFromHistogram, useLogHistogram, useLogPages, type LogSearchParams } from '~/lib/use-log-search';
 
 const searchText = (value: unknown, max = 4000): string | undefined =>
   typeof value === 'string' && value ? value.slice(0, max) : undefined;
@@ -88,6 +88,11 @@ function LogViewer() {
 
   const pages = useLogPages(search, polling);
   const histogram = useLogHistogram(search, polling);
+  const combinedHistogram = pages.isPlaceholderData ? undefined : pages.data?.pages[0]?.histogram;
+  const separateHistogram = histogram.isPlaceholderData ? undefined : histogram.data;
+  const visibleHistogram = combinedHistogram ?? separateHistogram;
+  const quickValues = quickValuesFromHistogram(combinedHistogram);
+  const quickValuesLoading = canCombineLogHistogram(search) && (pages.isPlaceholderData || !combinedHistogram);
   const logs = useMemo(() => {
     const seen = new Set<string>();
     return (pages.data?.pages.flatMap((page) => page.data) ?? []).filter((log) => !seen.has(log.id) && !!seen.add(log.id));
@@ -109,7 +114,7 @@ function LogViewer() {
   const syntaxError = pages.isError && pages.error instanceof Error && /Invalid search query|Query /.test(pages.error.message) ? pages.error.message : null;
   if (pages.isError && !syntaxError && !pages.data) return <QueryErrorState onRetry={() => void pages.refetch()} />;
 
-  const panel = <LogFieldPanel search={search} chips={chips} onFilter={addChip} />;
+  const panel = <LogFieldPanel search={search} chips={chips} onFilter={addChip} quickValues={quickValues} quickValuesLoading={quickValuesLoading} />;
   const results = (
     <div className="min-w-0 space-y-3">
           <div className="overflow-hidden rounded-lg border border-[#242426] bg-[#0B0B0C]">
@@ -176,7 +181,7 @@ function LogViewer() {
 
       {syntaxError && <div role="alert" className="rounded-lg border border-[#F8C7C2] bg-[#FDE8E6]/10 px-4 py-3 text-sm text-[#F28B82]">{syntaxError}</div>}
 
-      <LogHistogram buckets={histogram.data?.timeline?.buckets ?? []} />
+      <LogHistogram buckets={visibleHistogram?.timeline?.buckets ?? []} />
 
       <div className="flex items-center justify-between text-xs text-[#6E6E70]">
         <span>{pages.isLoading ? 'Searching…' : `${total.toLocaleString()} matching ${total === 1 ? 'event' : 'events'}`}{logs.length < total && !pages.isLoading ? ` · showing ${logs.length.toLocaleString()}` : ''}</span>
