@@ -129,29 +129,37 @@ describe("AuthController", () => {
   });
 
   it("signs a user up with a name taken from the email and audits it", async () => {
-    state.api.signUpEmail.mockResolvedValue({ user: { id: "u1" } });
-    const result = await controller.signUp({ email: "ada.lovelace@example.com", password: "correct horse" } as never, REQUEST);
+    const headers = new Headers();
+    headers.append("set-cookie", "better-auth.session_token=abc; HttpOnly");
+    state.api.signUpEmail.mockResolvedValue({ headers, response: { user: { id: "u1" } } });
+    const res = response();
+    const result = await controller.signUp({ email: "ada.lovelace@example.com", password: "correct horse" } as never, REQUEST, res as never);
     expect(result).toEqual({ user: { id: "u1" } });
-    expect(state.api.signUpEmail).toHaveBeenCalledWith({ body: { email: "ada.lovelace@example.com", password: "correct horse", name: "ada.lovelace" } });
+    expect(state.api.signUpEmail).toHaveBeenCalledWith({ body: { email: "ada.lovelace@example.com", password: "correct horse", name: "ada.lovelace" }, returnHeaders: true });
+    expect(res.setHeader).toHaveBeenCalledWith("Set-Cookie", ["better-auth.session_token=abc; HttpOnly"]);
     expect(state.audit).toHaveBeenCalledWith({ userId: "u1", action: "user.signUp", ipAddress: "203.0.113.9", userAgent: "vitest" });
   });
 
   it("does not audit a sign up that the auth provider refused", async () => {
     state.api.signUpEmail.mockRejectedValue(new Error("email already used"));
-    await expect(controller.signUp({ email: "a@example.com", password: "pw" } as never, REQUEST)).rejects.toThrow("email already used");
+    await expect(controller.signUp({ email: "a@example.com", password: "pw" } as never, REQUEST, response() as never)).rejects.toThrow("email already used");
     expect(state.audit).not.toHaveBeenCalled();
   });
 
   it("signs a user in and audits it", async () => {
-    state.api.signInEmail.mockResolvedValue({ user: { id: "u1" } });
-    await controller.signIn({ email: "a@example.com", password: "pw" } as never, REQUEST);
-    expect(state.api.signInEmail).toHaveBeenCalledWith({ body: { email: "a@example.com", password: "pw" } });
+    const headers = new Headers();
+    headers.append("set-cookie", "better-auth.session_token=abc; HttpOnly");
+    state.api.signInEmail.mockResolvedValue({ headers, response: { user: { id: "u1" } } });
+    const res = response();
+    await controller.signIn({ email: "a@example.com", password: "pw" } as never, REQUEST, res as never);
+    expect(state.api.signInEmail).toHaveBeenCalledWith({ body: { email: "a@example.com", password: "pw" }, returnHeaders: true });
+    expect(res.setHeader).toHaveBeenCalledWith("Set-Cookie", ["better-auth.session_token=abc; HttpOnly"]);
     expect(state.audit).toHaveBeenCalledWith(expect.objectContaining({ userId: "u1", action: "user.signIn" }));
   });
 
   it("does not audit a failed sign in", async () => {
     state.api.signInEmail.mockRejectedValue(new Error("invalid credentials"));
-    await expect(controller.signIn({ email: "a@example.com", password: "bad" } as never, REQUEST)).rejects.toThrow("invalid credentials");
+    await expect(controller.signIn({ email: "a@example.com", password: "bad" } as never, REQUEST, response() as never)).rejects.toThrow("invalid credentials");
     expect(state.audit).not.toHaveBeenCalled();
   });
 
