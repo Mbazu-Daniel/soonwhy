@@ -2,6 +2,10 @@ import { QUICKWIT_DEFAULT_COMMIT_TIMEOUT_SECS } from "@soonwhy/shared";
 
 export const DEFAULT_PUBLISH_BATCH_SIZE = 500;
 export const DEFAULT_PUBLISH_MAX_BYTES = 900_000;
+// Four in-flight JetStream publishes improves throughput without allowing an
+// ingest request to create an unbounded burst of acknowledgements.
+export const DEFAULT_PUBLISH_CONCURRENCY = 4;
+export const DEFAULT_CONSUMER_CONCURRENCY = 4;
 export const MAX_DELIVERY_ATTEMPTS = 5;
 export const LEASE_COMMIT_TIMEOUT_MULTIPLIER = 2;
 export const LEASE_MARGIN_MS = 30_000;

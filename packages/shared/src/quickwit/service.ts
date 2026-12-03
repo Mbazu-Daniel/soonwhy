@@ -77,10 +77,16 @@ export class QuickwitService {
     }
   }
 
-  async ensureIndex(indexId: string, config: Record<string, unknown>): Promise<void> {
-    if (await this.indexExists(indexId)) {
-      await this.syncFieldMappings(indexId, config);
-      await this.syncCommitTimeout(indexId, config);
+  async ensureIndexes(indexIds: readonly string[], config: Record<string, unknown>): Promise<void> {
+    const list = await this.request<Array<{ index_config?: { index_id?: string } }>>("/api/v1/indexes", { method: "GET" });
+    const existing = new Set(list.map((entry) => entry.index_config?.index_id).filter((id): id is string => !!id));
+    await Promise.all(indexIds.map((indexId) => this.ensureIndex(indexId, config, existing)));
+  }
+
+  async ensureIndex(indexId: string, config: Record<string, unknown>, knownIndexes?: ReadonlySet<string>): Promise<void> {
+    const exists = knownIndexes ? knownIndexes.has(indexId) : await this.indexExists(indexId);
+    if (exists) {
+      await this.syncIndexConfig(indexId, config);
       return;
     }
     try {
@@ -96,6 +102,58 @@ export class QuickwitService {
         return;
       }
       throw error;
+    }
+  }
+
+  private async syncIndexConfig(
+    indexId: string,
+    desiredConfig: Record<string, unknown>,
+  ): Promise<void> {
+    const desiredMappings = fieldMappingsOf(desiredConfig);
+    const desiredTimeout = desiredCommitTimeout(desiredConfig);
+    if (desiredMappings.length === 0 && desiredTimeout === undefined) return;
+
+    try {
+      const current = await this.request<{
+        index_config?: Record<string, unknown>;
+      }>(`/api/v1/indexes/${encodeURIComponent(indexId)}`, { method: "GET" });
+      const indexConfig = current.index_config;
+      if (!indexConfig) return;
+
+      let updated: Record<string, unknown> = indexConfig;
+      let mappingsChanged = false;
+      if (desiredMappings.length > 0) {
+        const docMapping = (updated.doc_mapping ?? {}) as Record<string, unknown>;
+        const existingMappings = (docMapping.field_mappings ?? []) as FieldMapping[];
+        const merged = mergeFieldMappings(existingMappings, desiredMappings);
+        if (merged.changed) {
+          const { doc_mapping_uid: _ignored, ...mapping } = docMapping;
+          updated = {
+            ...updated,
+            doc_mapping: { ...mapping, field_mappings: merged.fieldMappings },
+          };
+          mappingsChanged = true;
+        }
+      }
+
+      const withTimeout = desiredTimeout === undefined
+        ? undefined
+        : withCommitTimeout(updated, desiredTimeout);
+      if (withTimeout) updated = withTimeout;
+      if (!mappingsChanged && !withTimeout) return;
+
+      await this.request(`/api/v1/indexes/${encodeURIComponent(indexId)}`, {
+        method: "PUT",
+        body: JSON.stringify(updated),
+      });
+      if (mappingsChanged) this.logger.log(`Updated field mappings for index ${indexId}`);
+      if (withTimeout) this.logger.log(`Set the commit timeout of index ${indexId} to ${desiredTimeout}s`);
+    } catch (error) {
+      this.logger.warn(
+        `Could not sync configuration for ${indexId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 
@@ -163,7 +221,11 @@ export class QuickwitService {
 
   async ingest(indexId: string, documents: Record<string, unknown>[]): Promise<QuickwitIngestResult> {
     if (documents.length === 0) return { received: 0, ingested: 0, rejected: [] };
-    const ndjson = documents.map((document) => JSON.stringify(document)).join("\n");
+    let ndjson = "";
+    for (const document of documents) {
+      if (ndjson) ndjson += "\n";
+      ndjson += JSON.stringify(document);
+    }
 
     let response: Response;
     try {
