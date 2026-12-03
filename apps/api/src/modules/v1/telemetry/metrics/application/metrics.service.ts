@@ -3,6 +3,9 @@ import { MetricsRepository } from "../infrastructure/metrics.repository";
 import { DEFAULT_EXEMPLAR_LIMIT } from "../domain/exemplars.constants";
 import { GetMetricExemplarsInput, GetMetricPercentilesInput, GetMetricsInput, GetSummaryInput } from "../domain/dto";
 import { summarize } from "../domain/request-summary";
+import { DEFAULT_WEBHOOK_LIST_LIMIT, MAX_WEBHOOK_DELIVERIES } from "../domain/webhook-deliveries.constants";
+import { filterWebhookDeliveries, summarizeWebhookEndpoints } from "../domain/webhook-deliveries";
+import type { WebhookDirection, WebhookStatusFilter } from "../domain/webhook-deliveries.types";
 
 @Injectable()
 export class MetricsService {
@@ -126,6 +129,27 @@ export class MetricsService {
     });
 
     return { jobs };
+  }
+
+  async getWebhookDeliveries(
+    orgId: string,
+    input: { projectId: string; direction?: WebhookDirection; status?: WebhookStatusFilter; endpoint?: string; deliveryId?: string; from?: string; to?: string; limit?: number },
+  ) {
+    const sampled = await this.metricsRepository.queryWebhookDeliveries({
+      orgId,
+      projectId: input.projectId,
+      from: input.from ?? new Date(Date.now() - 86_400_000).toISOString(),
+      to: input.to ?? new Date().toISOString(),
+      ...(input.direction ? { direction: input.direction } : {}),
+    });
+    const deliveries = filterWebhookDeliveries(sampled, input.status ?? "all", input.endpoint, input.deliveryId).slice(0, input.limit ?? DEFAULT_WEBHOOK_LIST_LIMIT);
+
+    return {
+      endpoints: summarizeWebhookEndpoints(sampled),
+      deliveries,
+      sampled: sampled.length,
+      truncated: sampled.length >= MAX_WEBHOOK_DELIVERIES,
+    };
   }
 
   async getWebSocketMetrics(

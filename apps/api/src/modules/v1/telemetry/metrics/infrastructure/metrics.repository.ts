@@ -19,6 +19,10 @@ import { bufferPoolSearch, cacheHitByInstance, withCacheHit } from "../domain/my
 import { counterDeltas, cumulativeCounterSearch, withCounterDeltas } from "../domain/redis-counters";
 import type { CounterSource } from "../domain/redis-counters.types";
 import { combineTimings, completedJobsSearch, failedJobsSearch, histogramTimingSearch, histogramTimingsByQueue, queueSearch, summarizeQueues, timingSearch, timingsByQueue, toCompletedJob, toFailedJob, withTimings } from "../domain/queue-metrics";
+import { toWebhookDelivery, webhookDeliveriesSearch } from "../domain/webhook-deliveries";
+import type { WebhookDelivery, WebhookDirection } from "../domain/webhook-deliveries.types";
+
+type WebhookRow = { timestamp?: string; attributes?: unknown; traceId?: unknown; spanId?: unknown };
 import type { CompletedJob, FailedJob, QueueBucket, QueueTimingBucket } from "../domain/queue-metrics.types";
 import { mergeHostMetrics, trafficSearch, utilizationSearch } from "../domain/host-metrics";
 import { CPU_UTILIZATION } from "../domain/host-metrics.constants";
@@ -386,6 +390,20 @@ export class MetricsRepository {
     return (result.hits ?? []).flatMap((hit) => {
       const job = toFailedJob(quickwitSource<{ timestamp?: string; attributes?: unknown }>(hit) ?? {});
       return job ? [job] : [];
+    });
+  }
+
+  async queryWebhookDeliveries(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    direction?: WebhookDirection;
+  }): Promise<WebhookDelivery[]> {
+    const result = await searchTenant<WebhookRow>(this.quickwit, "logs", params, webhookDeliveriesSearch(params));
+    return (result.hits ?? []).flatMap((hit) => {
+      const delivery = toWebhookDelivery(quickwitSource<WebhookRow>(hit) ?? {});
+      return delivery ? [delivery] : [];
     });
   }
 
