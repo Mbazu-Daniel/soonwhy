@@ -26,7 +26,7 @@ export class TelemetryErasureService {
   constructor(
     private readonly quickwit: QuickwitService,
     @Optional() private readonly lease?: CronLeaseService,
-    private readonly indexes: readonly string[] = ERASURE_INDEXES,
+    @Optional() private readonly indexes: readonly string[] = ERASURE_INDEXES,
   ) {}
 
   @Cron(CronExpression.EVERY_5_MINUTES)
