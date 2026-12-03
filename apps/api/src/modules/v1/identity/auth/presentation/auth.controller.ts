@@ -128,14 +128,18 @@ export class AuthController {
   async signUp(
     @Body({ schema: signUpSchema }) body: SignUpInput,
     @Req() req: Request,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    const result = await auth.api.signUpEmail({
+    const { headers, response: result } = await auth.api.signUpEmail({
       body: {
         email: body.email,
         password: body.password,
         name: body.email.split("@")[0] ?? body.email,
       },
+      returnHeaders: true,
     });
+    const cookies = headers.getSetCookie();
+    if (cookies.length > 0) response.setHeader("Set-Cookie", cookies);
 
     await recordAuditEvent({
       userId: result?.user?.id,
@@ -153,10 +157,14 @@ export class AuthController {
   async signIn(
     @Body({ schema: signInSchema }) body: SignInInput,
     @Req() req: Request,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    const result = await auth.api.signInEmail({
+    const { headers, response: result } = await auth.api.signInEmail({
       body: { email: body.email, password: body.password },
+      returnHeaders: true,
     });
+    const cookies = headers.getSetCookie();
+    if (cookies.length > 0) response.setHeader("Set-Cookie", cookies);
 
     await recordAuditEvent({
       userId: result?.user?.id,
