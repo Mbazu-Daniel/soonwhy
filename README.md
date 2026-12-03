@@ -91,6 +91,7 @@ Copy `.env.example` for local work or `.env.backend.example` for the production 
 | `INGEST_MAX_CONCURRENCY` | 100 | Requests ingest handles at once |
 | `INGEST_MAX_CONCURRENCY_PER_ORG` | a quarter of the above | Share one organization may use |
 | `INGEST_PUBLISH_BATCH_SIZE`, `INGEST_PUBLISH_MAX_BYTES` | code defaults | Size of each message published to NATS |
+| `INGEST_PUBLISH_CONCURRENCY` | 4 | Maximum in-flight NATS publishes per ingest request |
 | `INGEST_HEALTH_TIMEOUT_MS` | 2000 | Timeout when the API checks ingest health |
 | `QUICKWIT_TIMEOUT_MS` | 30000 | Quickwit request timeout |
 | `NATS_STREAM_NAME` | TELEMETRY | Stream name |

@@ -27,7 +27,8 @@ import { ClaimLease } from "./claim-lease";
 import { IngestReceiptRepository, ReceiptBusyError, ReconcileUnavailableError } from "./receipt.repository";
 import { findExistingEventIds } from "./reconciler";
 import { VisibilityCanary } from "./visibility-canary";
-import { DLQ_SUBJECT_PREFIX, MAX_DELIVERY_ATTEMPTS, REJECTED_DOCS_DLQ_DELIVERY_COUNT, retryDelayMs } from "./constants";
+import { DEFAULT_CONSUMER_CONCURRENCY, DLQ_SUBJECT_PREFIX, MAX_DELIVERY_ATTEMPTS, REJECTED_DOCS_DLQ_DELIVERY_COUNT, retryDelayMs } from "./constants";
+import { positiveInt } from "./batcher";
 import { AmbiguousIngestResultError, splitIngestOutcome, type IngestOutcome } from "./ingest-outcome";
 import type { IngestPayload, IngestSignal } from "./types";
 
@@ -51,11 +52,8 @@ export class IngestConsumer implements OnModuleInit {
 
   async onModuleInit() {
     const signals: IngestSignal[] = ["trace", "log", "metric"];
-    await Promise.all(
-      Object.values(QUICKWIT_INDEXES).map((indexId) =>
-        this.quickwit.ensureIndex(indexId, QUICKWIT_INDEX_CONFIG),
-      ),
-    );
+    const concurrency = positiveInt(process.env.INGEST_CONSUMER_CONCURRENCY, DEFAULT_CONSUMER_CONCURRENCY);
+    await this.quickwit.ensureIndexes(Object.values(QUICKWIT_INDEXES), QUICKWIT_INDEX_CONFIG);
     await this.configureLease();
     for (const signal of signals) {
       await this.nats.subscribe(
@@ -64,6 +62,7 @@ export class IngestConsumer implements OnModuleInit {
         {
           durable: `ingest-${signal}`,
           maxDeliver: MAX_DELIVERY_ATTEMPTS + 10,
+          maxConcurrent: concurrency,
         },
       );
     }
@@ -280,18 +279,22 @@ export class IngestConsumer implements OnModuleInit {
       }
     }
 
-    if (traceRows.length > 0 && organizationId && projectId) {
-      await this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.traces, traceRows, sources);
+    if (!organizationId || !projectId) return;
+
+    const writes: Promise<void>[] = [];
+    if (traceRows.length > 0) {
+      writes.push(this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.traces, traceRows, sources));
     }
-    if (requestRows.length > 0 && organizationId && projectId) {
-      await this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.requests, requestRows, sources);
+    if (requestRows.length > 0) {
+      writes.push(this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.requests, requestRows, sources));
     }
-    if (logRows.length > 0 && organizationId && projectId) {
-      await this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.logs, logRows, sources);
+    if (logRows.length > 0) {
+      writes.push(this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.logs, logRows, sources));
     }
-    if (metricRows.length > 0 && organizationId && projectId) {
-      await this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.metrics, metricRows, sources);
+    if (metricRows.length > 0) {
+      writes.push(this.insertRows(signal, organizationId, projectId, QUICKWIT_INDEXES.metrics, metricRows, sources));
     }
+    await Promise.all(writes);
   }
 
   private async insertRows(
