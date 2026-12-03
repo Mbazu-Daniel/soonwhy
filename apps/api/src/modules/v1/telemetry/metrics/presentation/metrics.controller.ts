@@ -105,6 +105,16 @@ export class MetricsController {
     return this.metricsService.getFailedJobs(org.orgId, parsed.data);
   }
 
+  @Get("queues/completed-jobs")
+  async getCompletedJobs(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = failedJobsSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getCompletedJobs(org.orgId, parsed.data);
+  }
+
   @Get("websockets")
   async getWebSocketMetrics(
     @CurrentOrg() org: OrgContext,

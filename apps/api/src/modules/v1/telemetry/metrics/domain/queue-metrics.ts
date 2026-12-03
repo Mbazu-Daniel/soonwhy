@@ -1,10 +1,10 @@
 import { quickwitTerm, quickwitTimestamp } from "../../../../../common/quickwit/query";
 import type { TenantSearchInput } from "../../../../../common/telemetry/tenant-search.types";
-import { JOB_DURATION_METRIC, JOB_FAILED_EVENT, JOB_WAIT_METRIC, MAX_FAILED_JOBS, MAX_QUEUES, MAX_TIMING_HISTOGRAM_HITS, QUEUE_JOBS_METRIC, QUEUE_STATES } from "./queue-metrics.constants";
+import { JOB_COMPLETED_EVENT, JOB_DURATION_METRIC, JOB_FAILED_EVENT, JOB_WAIT_METRIC, MAX_FAILED_JOBS, MAX_QUEUES, MAX_TIMING_HISTOGRAM_HITS, QUEUE_JOBS_METRIC, QUEUE_STATES } from "./queue-metrics.constants";
 import { histogramPercentile, mergeHistogramSources } from "./percentiles";
 import type { HistogramSource } from "./percentiles.types";
 import { toDeltaSources } from "./temporality";
-import type { FailedJob, QueueBucket, QueueCounts, QueuePoint, QueueState, QueueSummary, QueueTimingBucket, QueueTimings } from "./queue-metrics.types";
+import type { CompletedJob, FailedJob, QueueBucket, QueueCounts, QueuePoint, QueueState, QueueSummary, QueueTimingBucket, QueueTimings } from "./queue-metrics.types";
 
 const INTERVALS = new Set(["1m", "5m", "1h", "1d"]);
 
@@ -131,7 +131,15 @@ export function withTimings(queues: QueueSummary[], timings: Map<string, QueueTi
 }
 
 export function failedJobsSearch(range: { from: string; to: string; queue?: string; limit: number }): TenantSearchInput {
-  const filters = [quickwitTerm("attributes.event", JOB_FAILED_EVENT)];
+  return jobEventSearch(JOB_FAILED_EVENT, range);
+}
+
+export function completedJobsSearch(range: { from: string; to: string; queue?: string; limit: number }): TenantSearchInput {
+  return jobEventSearch(JOB_COMPLETED_EVENT, range);
+}
+
+function jobEventSearch(event: string, range: { from: string; to: string; queue?: string; limit: number }): TenantSearchInput {
+  const filters = [quickwitTerm("attributes.event", event)];
   if (range.queue) filters.push(quickwitTerm("attributes.queue", range.queue));
   return {
     filter: filters.join(" AND "),
@@ -157,6 +165,7 @@ export function toFailedJob(row: { timestamp?: string; attributes?: unknown }): 
   const attributes = raw as Record<string, unknown>;
   if (attributes.event !== JOB_FAILED_EVENT) return undefined;
   const jobData = textOf(attributes.jobData);
+  const stacktrace = textOf(attributes.stacktrace);
   return {
     timestamp: row.timestamp,
     queue: textOf(attributes.queue),
@@ -167,6 +176,32 @@ export function toFailedJob(row: { timestamp?: string; attributes?: unknown }): 
     willRetry: attributes.willRetry === true,
     failedReason: textOf(attributes.failedReason),
     ...(jobData ? { jobData } : {}),
+    ...(stacktrace ? { stacktrace } : {}),
+    ...optionalDurations(attributes),
+  };
+}
+
+export function toCompletedJob(row: { timestamp?: string; attributes?: unknown }): CompletedJob | undefined {
+  const raw = typeof row.attributes === "string" ? parseObject(row.attributes) : row.attributes;
+  if (!row.timestamp || !raw || typeof raw !== "object") return undefined;
+  const attributes = raw as Record<string, unknown>;
+  if (attributes.event !== JOB_COMPLETED_EVENT) return undefined;
+  return {
+    timestamp: row.timestamp,
+    queue: textOf(attributes.queue),
+    jobId: textOf(attributes.jobId),
+    jobName: textOf(attributes.jobName),
+    attemptsMade: numberOf(attributes.attemptsMade),
+    ...optionalDurations(attributes),
+  };
+}
+
+function optionalDurations(attributes: Record<string, unknown>): { durationMs?: number; waitMs?: number } {
+  const durationMs = Number(attributes.durationMs);
+  const waitMs = Number(attributes.waitMs);
+  return {
+    ...(attributes.durationMs !== undefined && Number.isFinite(durationMs) ? { durationMs } : {}),
+    ...(attributes.waitMs !== undefined && Number.isFinite(waitMs) ? { waitMs } : {}),
   };
 }
 
