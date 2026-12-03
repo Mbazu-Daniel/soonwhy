@@ -69,7 +69,7 @@ export function createOtelSignals(options: ResolvedNodeSdkOptions, resource: Sig
   countExports(metricExporter as unknown as BatchExporterLike<unknown>, counters, countPoints);
   const meterProvider = new MeterProvider({
     resource,
-    readers: [new PeriodicExportingMetricReader({ exporter: metricExporter, exportIntervalMillis: intervalMs, exportTimeoutMillis: options.timeoutMs })],
+    readers: [new PeriodicExportingMetricReader({ exporter: metricExporter, exportIntervalMillis: intervalMs, exportTimeoutMillis: Math.min(options.timeoutMs, intervalMs) })],
   });
   const meter: Meter = meterProvider.getMeter(SIGNALS_SCOPE_NAME, SDK_VERSION);
 
