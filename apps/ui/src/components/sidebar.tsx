@@ -8,42 +8,22 @@ import { Button } from '~/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { signOut, clearSession } from '~/lib/auth-client';
-import { AlertTriangle, BarChart3, Bell, BrainCircuit, Check, ChevronDown, ChevronRight, Database, GitBranch, KeyRound, Layers, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Radio, ScrollText, Send, Server, Settings, Sparkles, Zap } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Database, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Settings } from 'lucide-react';
 import { api } from '~/lib/api';
+import { navGroups } from '~/lib/navigation.config';
+import { itemState, visibleGroups, telemetryPresence } from '~/lib/navigation';
+import type { ServiceTelemetry } from '~/lib/navigation.types';
+import type { NavGroup } from '~/lib/navigation.types';
 import { WorkspaceMenu } from '~/components/workspace-switcher';
 import { CreateProjectDialog } from '~/components/create-project-dialog';
 
 interface Project { id: string; name: string; slug: string; }
 
-interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; orgLevel?: boolean; adminOnly?: boolean; }
-interface NavGroup { label: string; items: NavItem[]; }
+const closedGroupsKey = 'soonwhy.sidebar.closedGroups';
 
-const navGroups: NavGroup[] = [
-  { label: 'Monitor', items: [
-    { to: 'overview', label: 'Overview', icon: LayoutDashboard, exact: true },
-    { to: 'services', label: 'Services', icon: Server },
-    { to: 'errors', label: 'Errors', icon: AlertTriangle },
-    { to: 'logs', label: 'Logs', icon: ScrollText },
-    { to: 'traces', label: 'Traces', icon: GitBranch },
-    { to: 'metrics', label: 'Metrics', icon: BarChart3 },
-    { to: 'queues', label: 'Queues', icon: Layers },
-    { to: 'websockets', label: 'WebSockets', icon: Radio },
-    { to: 'redis', label: 'Redis', icon: Zap },
-    { to: 'database', label: 'Database', icon: Database },
-  ] },
-  { label: 'Findings', items: [
-    { to: 'intelligence/findings', label: 'Findings', icon: BrainCircuit },
-  ] },
-  { label: 'Configuration', items: [
-    { to: 'alerts', label: 'Alerts', icon: Bell },
-    { to: 'notifications', label: 'Notifications', icon: Send },
-    { to: 'api-keys', label: 'API Keys', icon: KeyRound },
-  ] },
-  { label: 'Organization', items: [
-    { to: 'ai', label: 'AI Providers', icon: Sparkles, orgLevel: true },
-    { to: 'settings', label: 'Settings', icon: Settings, orgLevel: true },
-  ] },
-];
+function readClosedGroups(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(closedGroupsKey) ?? '[]') as string[]); } catch { return new Set(); }
+}
 
 const adminItems = [
   { to: '/admin/dlq', label: 'DLQ', icon: Database },
@@ -98,11 +78,11 @@ export function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { open, close, collapsed, toggleCollapsed } = useSidebar();
-  const { orgId, orgSlug, projectSlug: contextProjectSlug, setProject } = useProject();
+  const { orgId, orgSlug, projectId, projectSlug: contextProjectSlug, setProject } = useProject();
 
   const projects = useQuery({ queryKey: ['projects', orgId], queryFn: () => api.get<Project[]>('/projects'), enabled: !!orgId });
   const member = useQuery({ queryKey: ['member-context', orgId], queryFn: () => api.get<{ role: string }>('/member-context'), enabled: !!orgId, retry: false, staleTime: 300_000 });
-  const canViewOps = member.data?.role === 'owner' || member.data?.role === 'admin';
+  const groups = visibleGroups(navGroups, member.data?.role);
   const staff = useQuery({ queryKey: ['platform-admin-me'], queryFn: () => api.get<{ platformRole: 'none' | 'admin' | 'super_admin' }>('/admin/me'), retry: false, staleTime: 300_000 });
   const platformRole = staff.data?.platformRole ?? 'none';
   const isStaff = platformRole !== 'none';
@@ -110,6 +90,28 @@ export function Sidebar() {
   const selectedProjectSlug = urlProjectSlug ?? contextProjectSlug ?? projects.data?.[0]?.slug ?? null;
   const currentProject = projects.data?.find((project) => project.slug === selectedProjectSlug) ?? projects.data?.[0];
   const [createOpen, setCreateOpen] = useState(false);
+  const services = useQuery({
+    queryKey: ['services', projectId],
+    queryFn: () => api.get<ServiceTelemetry[]>(`/projects/${projectId}/services`),
+    enabled: !!projectId,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const hasTelemetry = telemetryPresence(services.data);
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(readClosedGroups);
+
+  function toggleGroup(label: string) {
+    setClosedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(label)) next.delete(label); else next.add(label);
+      try { localStorage.setItem(closedGroupsKey, JSON.stringify([...next])); } catch { /* storage unavailable */ }
+      return next;
+    });
+  }
+
+  function groupHasActive(group: NavGroup) {
+    return group.items.some((item) => item.to !== 'overview' && (location.pathname.endsWith('/' + item.to) || location.pathname.includes('/' + item.to + '/')));
+  }
 
   function selectProject(project: Project) {
     setProject(project);
@@ -156,7 +158,7 @@ export function Sidebar() {
           </DropdownMenu>
         </div>
         <div className={cn('flex-1 overflow-y-auto pt-5 pb-3', collapsed ? 'px-2' : 'px-3')}>
-          <nav className="space-y-4">{navGroups.map((group) => <div key={group.label}>{!collapsed && <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-[#989898]">{group.label}</p>}<div className="space-y-1">{group.items.filter((item) => !item.adminOnly || canViewOps).map((item) => { const isOrgLevel = !!item.orgLevel; const to = orgSlug ? (isOrgLevel ? '/$organizationSlug/' + item.to : (selectedProjectSlug ? (item.to === 'overview' ? '/$organizationSlug/p/$projectSlug/' : `/$organizationSlug/p/$projectSlug/${item.to}`) : '/organizations')) : '/organizations'; const target = orgSlug ? (isOrgLevel ? `/${orgSlug}/${item.to}` : (selectedProjectSlug ? (item.to === 'overview' ? `/${orgSlug}/p/${selectedProjectSlug}/` : `/${orgSlug}/p/${selectedProjectSlug}/${item.to}`) : '/organizations')) : '/organizations'; const currentPath = location.pathname.replace(/\/+$/, ''); const targetPath = target.replace(/\/+$/, ''); const active = targetPath !== '/organizations' && ((item.exact ?? false) ? currentPath === targetPath : currentPath === targetPath || currentPath.startsWith(`${targetPath}/`)); return <Link key={item.to} to={to as never} params={(orgSlug ? { organizationSlug: orgSlug, ...(isOrgLevel ? {} : { projectSlug: selectedProjectSlug ?? '' }) } : undefined) as never} onClick={close} title={collapsed ? item.label : undefined} className={cn('group flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors', collapsed ? 'justify-center px-2' : 'gap-3 px-3', active ? 'bg-[#ACFC15] text-[#182012]' : 'text-[#989898] hover:bg-[#151517] hover:text-[#F6F6F6]')} aria-current={active ? 'page' : undefined}><item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />{!collapsed && <span className="flex-1">{item.label}</span>}{!collapsed && active && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}</Link>; })}</div></div>)}{isStaff && <div><p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-[#989898]">SoonWhy Staff<span className="ml-2 rounded bg-[#151517] px-1.5 py-0.5 normal-case tracking-normal text-[#ACFC15]">{platformRole.replace('_', ' ')}</span></p><div className="space-y-1">{adminItems.map((item) => { const currentPath = location.pathname.replace(/\/+$/, ''); const target = item.to.replace(/\/+$/, ''); const active = currentPath === target || currentPath.startsWith(target + '/'); return <Link key={item.to} to={item.to as never} title={collapsed ? item.label : undefined} className={cn('group flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors', collapsed ? 'justify-center px-2' : 'gap-3 px-3', active ? 'bg-[#ACFC15] text-[#182012]' : 'text-[#989898] hover:bg-[#151517] hover:text-[#F6F6F6]')} aria-current={active ? 'page' : undefined}><item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />{!collapsed && <span className="flex-1">{item.label}</span>}{!collapsed && active && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}</Link>; })}</div></div>}</nav>
+          <nav className="space-y-4">{groups.map((group) => { const groupOpen = collapsed || !closedGroups.has(group.label) || groupHasActive(group); return <div key={group.label}>{!collapsed && <button type="button" onClick={() => toggleGroup(group.label)} aria-expanded={groupOpen} className="mb-2 flex w-full items-center justify-between px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-[#989898] hover:text-[#F6F6F6]">{group.label}<ChevronDown className={cn('h-3 w-3 transition-transform', !groupOpen && '-rotate-90')} aria-hidden="true" /></button>}{groupOpen && <div className="space-y-1">{group.items.map((item) => { const isOrgLevel = !!item.orgLevel; const to = orgSlug ? (isOrgLevel ? '/$organizationSlug/' + item.to : (selectedProjectSlug ? (item.to === 'overview' ? '/$organizationSlug/p/$projectSlug/' : `/$organizationSlug/p/$projectSlug/${item.to}`) : '/organizations')) : '/organizations'; const target = orgSlug ? (isOrgLevel ? `/${orgSlug}/${item.to}` : (selectedProjectSlug ? (item.to === 'overview' ? `/${orgSlug}/p/${selectedProjectSlug}/` : `/${orgSlug}/p/${selectedProjectSlug}/${item.to}`) : '/organizations')) : '/organizations'; const currentPath = location.pathname.replace(/\/+$/, ''); const targetPath = target.replace(/\/+$/, ''); const active = targetPath !== '/organizations' && ((item.exact ?? false) ? currentPath === targetPath : currentPath === targetPath || currentPath.startsWith(`${targetPath}/`)); return <Link key={item.to} to={to as never} params={(orgSlug ? { organizationSlug: orgSlug, ...(isOrgLevel ? {} : { projectSlug: selectedProjectSlug ?? '' }) } : undefined) as never} onClick={close} title={collapsed ? item.label : itemState(item, hasTelemetry) === 'setup' ? 'No telemetry yet. Connect a service to see data here.' : undefined} className={cn('group flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors', collapsed ? 'justify-center px-2' : 'gap-3 px-3', active ? 'bg-[#ACFC15] text-[#182012]' : 'text-[#989898] hover:bg-[#151517] hover:text-[#F6F6F6]')} aria-current={active ? 'page' : undefined}><item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />{!collapsed && <span className="flex-1">{item.label}</span>}{!collapsed && itemState(item, hasTelemetry) === 'setup' && <span className={cn('shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium', active ? 'bg-[#182012]/15 text-[#182012]' : 'bg-[#151517] text-[#989898]')}>Set up</span>}{!collapsed && active && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}</Link>; })}</div>}</div>; })}{isStaff && <div><p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-[#989898]">SoonWhy Staff<span className="ml-2 rounded bg-[#151517] px-1.5 py-0.5 normal-case tracking-normal text-[#ACFC15]">{platformRole.replace('_', ' ')}</span></p><div className="space-y-1">{adminItems.map((item) => { const currentPath = location.pathname.replace(/\/+$/, ''); const target = item.to.replace(/\/+$/, ''); const active = currentPath === target || currentPath.startsWith(target + '/'); return <Link key={item.to} to={item.to as never} title={collapsed ? item.label : undefined} className={cn('group flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors', collapsed ? 'justify-center px-2' : 'gap-3 px-3', active ? 'bg-[#ACFC15] text-[#182012]' : 'text-[#989898] hover:bg-[#151517] hover:text-[#F6F6F6]')} aria-current={active ? 'page' : undefined}><item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />{!collapsed && <span className="flex-1">{item.label}</span>}{!collapsed && active && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}</Link>; })}</div></div>}</nav>
         </div>
         <UserMenu collapsed={collapsed} />
       </aside>
