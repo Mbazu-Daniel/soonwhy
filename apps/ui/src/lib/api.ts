@@ -90,10 +90,14 @@ async function send(path: string, options: RequestInit = {}): Promise<Response> 
   return res;
 }
 
+function parseBody<T>(text: string): T {
+  return (text ? JSON.parse(text) : null) as T;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await send(path, options);
   if (res.status === 204) return undefined as T;
-  return res.json();
+  return parseBody<T>(await res.text());
 }
 
 export const api = {
