@@ -35,11 +35,11 @@ function OrganizationDashboardLayout() {
   const activeProject = projects.data?.find((project) => project.slug === projectRouteSlug) ?? projects.data?.find((project) => project.id === projectId) ?? projects.data?.[0];
 
   useEffect(() => {
-    if (session.isLoading || organizations.isLoading) return;
+    if (session.isLoading || organizations.isLoading || session.isError || organizations.isError) return;
     if (!session.data) { clearSession(); void navigate({ to: '/login', replace: true }); return; }
     if (!organization) { if (organizations.data) void navigate({ to: '/organizations', replace: true }); return; }
     setOrganization({ id: organization.id, slug: organization.slug });
-  }, [session.isLoading, session.data, organizations.isLoading, organizations.data, organization, navigate, setOrganization]);
+  }, [session.isLoading, session.isError, session.data, organizations.isLoading, organizations.isError, organizations.data, organization, navigate, setOrganization]);
 
   useEffect(() => {
     if (!organization || !projects.data) return;
