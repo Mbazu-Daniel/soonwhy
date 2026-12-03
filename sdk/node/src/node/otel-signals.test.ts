@@ -70,3 +70,14 @@ describe("metrics and logs through the standard OpenTelemetry exporters", () => 
     expect(signals.getStats().queued).toBe(0);
   });
 });
+
+describe("default timing options", () => {
+  it("starts with the default flush interval shorter than the default timeout", async () => {
+    const options = resolveNodeOptions({ apiKey: "sk_defaults", endpoint: "http://127.0.0.1:1/v1", serviceName: "defaults-demo" });
+    expect(options.flushIntervalMs).toBeLessThan(options.timeoutMs);
+
+    const signals = createOtelSignals(options, { attributes: {} } as never);
+
+    await signals.shutdown().catch(() => undefined);
+  });
+});
