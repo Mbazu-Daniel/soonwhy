@@ -80,7 +80,7 @@ describe("LogsService", () => {
     const { service, repository } = build();
     const cursor = Buffer.from(JSON.stringify({ offset: 30 })).toString("base64");
     const result = await service.getLogs("org", { ...input, q: "level:error AND timeout", cursor });
-    expect(repository.queryLogs).toHaveBeenCalledWith(expect.objectContaining({ q: "level:error AND timeout", offset: 30, limit: 1 }));
+    expect(repository.queryLogs).toHaveBeenCalledWith(expect.objectContaining({ q: "level:error AND timeout", offset: 30, limit: 1 }), false);
     expect(result).toMatchObject({ total: 120, data: [{ attributes: { a: "b" } }] });
     expect(decodeOffset(result.nextCursor)).toBe(31);
   });
@@ -101,6 +101,31 @@ describe("LogsService", () => {
   it("does not hide other Quickwit failures", async () => {
     const { service } = build({ queryLogs: vi.fn().mockRejectedValue(new Error("Quickwit request failed (500): down")) });
     await expect(service.getLogs("org", input)).rejects.toThrow("down");
+  });
+
+  it("includes histogram buckets in the log page when the range is covered", async () => {
+    const aggregations = { timeline: { buckets: [{ key: 1, doc_count: 2 }] }, levels: { buckets: [] }, services: { buckets: [] } };
+    const { service, repository } = build({ queryLogs: vi.fn().mockResolvedValue({ rows: [], total: 2, aggregations }) });
+
+    const result = await service.getLogs("org", { ...input, histogram: "true" });
+
+    expect(repository.queryLogs).toHaveBeenCalledWith(expect.any(Object), true);
+    expect(result).toMatchObject({ total: 2, histogram: { ...aggregations, total: 2 } });
+  });
+
+  it("keeps long-range log requests off the combined histogram path", async () => {
+    const longRange = {
+      ...input,
+      from: "2026-08-15T00:00:00.000Z",
+      to: "2026-11-15T00:00:00.000Z",
+      histogram: "true" as const,
+    };
+    const { service, repository } = build();
+
+    const result = await service.getLogs("org", longRange);
+
+    expect(repository.queryLogs).toHaveBeenCalledWith(expect.any(Object), false);
+    expect(result).not.toHaveProperty("histogram");
   });
 
   it("returns top values only for allowed fields", async () => {

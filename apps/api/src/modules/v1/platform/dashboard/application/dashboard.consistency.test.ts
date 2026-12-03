@@ -28,6 +28,21 @@ function build() {
       };
     }
     if (failedOnly) return { num_hits: 257, hits: [], aggregations: {} };
+    if ("latency" in request.aggregations && "over_time" in request.aggregations) {
+      return {
+        num_hits: 294,
+        hits: [],
+        aggregations: {
+          ...aggregations,
+          over_time: {
+            buckets: [
+              { key_as_string: "2026-11-14T10:00:00Z", doc_count: 100, latency: { values: {} }, status: { buckets: [] } },
+              { key_as_string: "2026-11-14T11:00:00Z", doc_count: 194, latency: { values: {} }, status: { buckets: [] } },
+            ],
+          },
+        },
+      };
+    }
     if ("services" in request.aggregations) {
       return {
         num_hits: 294,
@@ -123,5 +138,40 @@ describe("overview and metrics agree", () => {
     await metrics.getSummary("org", { projectId: "project", from, to, service: "api" });
     const search = (metrics as unknown as { metricsRepository: { quickwit: { search: ReturnType<typeof vi.fn> } } }).metricsRepository.quickwit.search;
     expect(search.mock.calls.at(-1)![1].query).toContain('service:"api"');
+  });
+});
+
+describe("dashboard cache window", () => {
+  it("reuses the cache key for equivalent rolling ranges within one TTL bucket", async () => {
+    const keys: string[] = [];
+    const values = new Map<string, unknown>();
+    const cache = {
+      getOrSet: async (key: string, _ttl: number, load: () => Promise<unknown>) => {
+        keys.push(key);
+        if (values.has(key)) return values.get(key);
+        const value = await load();
+        values.set(key, value);
+        return value;
+      },
+    };
+    const metrics = {
+      queryOverview: vi.fn().mockResolvedValue({
+        summary: { total: 0, status: {}, average: 0, p50: 0, p95: 0, p99: 0 },
+        buckets: [],
+      }),
+    };
+    const dashboard = new DashboardService({} as never, cache as never, metrics as never);
+    const firstEnd = Date.parse("2026-12-03T10:00:01.000Z");
+    const secondEnd = Date.parse("2026-12-03T10:00:20.000Z");
+    const nextBucketEnd = Date.parse("2026-12-03T10:00:30.000Z");
+    const duration = 24 * 60 * 60 * 1000;
+
+    await dashboard.getOverview("org", "project", new Date(firstEnd - duration).toISOString(), new Date(firstEnd).toISOString());
+    await dashboard.getOverview("org", "project", new Date(secondEnd - duration).toISOString(), new Date(secondEnd).toISOString());
+    await dashboard.getOverview("org", "project", new Date(nextBucketEnd - duration).toISOString(), new Date(nextBucketEnd).toISOString());
+
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[1]);
+    expect(metrics.queryOverview).toHaveBeenCalledTimes(2);
   });
 });

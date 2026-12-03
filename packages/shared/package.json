@@ -16,6 +16,10 @@
     "./contracts": {
       "types": "./dist/contracts/index.d.ts",
       "default": "./dist/contracts/index.js"
+    },
+    "./telemetry/constants": {
+      "types": "./dist/telemetry/constants.d.ts",
+      "default": "./dist/telemetry/constants.js"
     }
   },
   "scripts": {

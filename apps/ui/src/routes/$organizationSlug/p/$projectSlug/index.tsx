@@ -24,7 +24,7 @@ import { api } from '~/lib/api';
 import { dashboardOverview, type DashboardOverview } from '~/data/dashboard-overview';
 import { axisLabels } from '~/lib/chart-axis';
 import type { AiSummary } from '~/lib/types';
-import { SUMMARY_REFRESH_MS, useRequestSummary } from '~/lib/use-request-summary';
+import { SUMMARY_REFRESH_MS } from '~/lib/use-request-summary';
 import { formatMs, formatMsValue } from '~/lib/format-ms';
 import { useProject } from '~/lib/project-context';
 import { useState } from 'react';
@@ -124,8 +124,6 @@ function DashboardOverviewPage() {
     placeholderData: keepPreviousData,
     refetchInterval: SUMMARY_REFRESH_MS,
   });
-  const { data: summary } = useRequestSummary(projectId, range);
-
   const { data: services } = useQuery({
     queryKey: ['services', projectId],
     queryFn: () => api.get<ServiceSummary[]>(`/projects/${projectId}/services`),
@@ -144,19 +142,7 @@ function DashboardOverviewPage() {
     return <OverviewSkeleton />;
   }
 
-  const base = data ?? dashboardOverview;
-  const live: DashboardOverview = summary
-    ? {
-        ...base,
-        totalRequests: summary.totalRequests,
-        errorRate: summary.errorRate,
-        errorCount: summary.errorCount,
-        avgLatency: summary.avgLatency,
-        latencyP50: summary.latencyP50,
-        latencyP95: summary.latencyP95,
-        latencyP99: summary.latencyP99,
-      }
-    : base;
+  const live: DashboardOverview = data ?? dashboardOverview;
   const overviewStale = isLoading === false && !data && !!telemetryStatus?.lastTelemetryAt;
   const serviceCount = services?.length;
   const ownedCount = services?.filter((service) => service.owner || service.team).length;

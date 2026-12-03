@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { TELEMETRY_HISTOGRAM_MAX_RANGE_MS } from '@soonwhy/shared/telemetry/constants';
 import { api } from '~/lib/api';
 import type { LogFieldName, LogFieldValue, LogHistogram, LogPage } from '~/lib/log-types';
 
@@ -11,8 +12,31 @@ export interface LogSearchParams {
   q: string;
 }
 
-function paramsOf(search: LogSearchParams, extra: Record<string, string> = {}): string {
-  const params = new URLSearchParams({ ...search.getWindow(), ...extra });
+export function histogramCoversWindow({ from, to }: { from: string; to: string }): boolean {
+  const fromMs = Date.parse(from);
+  const toMs = Date.parse(to);
+  return Number.isFinite(fromMs) && Number.isFinite(toMs) && fromMs <= toMs && fromMs >= toMs - TELEMETRY_HISTOGRAM_MAX_RANGE_MS;
+}
+
+export function canCombineLogHistogram(search: LogSearchParams): boolean {
+  return histogramCoversWindow(search.getWindow());
+}
+
+export function quickValuesFromHistogram(
+  histogram: LogHistogram | undefined,
+): Partial<Record<'level' | 'service', LogFieldValue[]>> | undefined {
+  if (!histogram) return undefined;
+  const values = (buckets: LogHistogram['levels']): LogFieldValue[] =>
+    (buckets?.buckets ?? []).slice(0, 10).map(({ key, doc_count }) => ({ value: String(key), count: doc_count }));
+  return { level: values(histogram.levels), service: values(histogram.services) };
+}
+
+function paramsOf(
+  search: LogSearchParams,
+  extra: Record<string, string> = {},
+  window = search.getWindow(),
+): string {
+  const params = new URLSearchParams({ ...window, ...extra });
   if (search.level !== 'all') params.set('level', search.level);
   if (search.service) params.set('service', search.service);
   if (search.q) params.set('q', search.q);
@@ -26,8 +50,15 @@ export function exportParams(search: LogSearchParams, format: 'ndjson' | 'csv'):
 export function useLogPages(search: LogSearchParams, refetchMs: number | false) {
   return useInfiniteQuery({
     queryKey: ['log-pages', search.projectId, search.level, search.service, search.q, search.rangeKey],
-    queryFn: ({ pageParam }) =>
-      api.get<LogPage>(`/projects/${search.projectId}/logs?${paramsOf(search, { limit: '50', ...(pageParam ? { cursor: pageParam } : {}) })}`),
+    queryFn: ({ pageParam }) => {
+      const window = search.getWindow();
+      const includeHistogram = !pageParam && histogramCoversWindow(window);
+      return api.get<LogPage>(`/projects/${search.projectId}/logs?${paramsOf(search, {
+        limit: '50',
+        ...(pageParam ? { cursor: pageParam } : {}),
+        ...(includeHistogram ? { histogram: 'true' } : {}),
+      }, window)}`);
+    },
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor || undefined,
     enabled: !!search.projectId,
@@ -41,7 +72,7 @@ export function useLogHistogram(search: LogSearchParams, refetchMs: number | fal
   return useQuery({
     queryKey: ['log-histogram', search.projectId, search.level, search.service, search.q, search.rangeKey],
     queryFn: () => api.get<LogHistogram>(`/projects/${search.projectId}/logs/histogram?${paramsOf(search)}`),
-    enabled: !!search.projectId,
+    enabled: !!search.projectId && !canCombineLogHistogram(search),
     refetchInterval: refetchMs,
     placeholderData: keepPreviousData,
     retry: false,
