@@ -37,3 +37,5 @@ export { monitorPostgres } from "./postgres.js";
 export type { PostgresLike, PostgresMonitor, PostgresMonitorOptions } from "./postgres.types.js";
 export { collectSourceMaps, uploadSourceMaps } from "./sourcemaps.js";
 export type { SourceMapUploadOptions, SourceMapUploadResult } from "./sourcemaps.types.js";
+export { listenForQueueCommands } from "./queue-commands.js";
+export type { CommandQueue, QueueCommandListener, QueueCommandOptions, RetryableJob } from "./queue-commands.types.js";
