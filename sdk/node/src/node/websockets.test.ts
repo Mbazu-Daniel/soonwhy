@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { monitorWebSocketServer } from "./websockets";
 import type { SocketLike } from "./websockets.types";
+import { initNode, shutdown } from "./client.js";
+import { startOtlpSink } from "./otlp-sink.test-support";
 
 afterEach(() => vi.useRealTimers());
 
@@ -23,6 +25,60 @@ function fakeServer(size = 0) {
 const client = () => ({ captureMetric: vi.fn(), captureLog: vi.fn() });
 
 describe("monitorWebSocketServer", () => {
+  it("exports WebSocket lifecycle and message spans through OTLP", async () => {
+    const sink = await startOtlpSink();
+    const sdk = initNode({
+      apiKey: "sk_test_websocket",
+      endpoint: sink.endpoint,
+      serviceName: "websocket-example",
+      sampling: { type: "always_on" },
+      flushIntervalMs: 0,
+      timeoutMs: 2000,
+      registerShutdownHandlers: false,
+      captureUncaughtErrors: false,
+      instrumentations: { http: false, express: false, nestjs: false, postgres: false, redis: false, ioredis: false },
+    });
+    const { server, connect } = fakeServer();
+    const monitor = monitorWebSocketServer(server, {
+      client: sdk,
+      name: "chat",
+      messageSpanSampleRate: 1,
+      maxMessageSpansPerInterval: 2,
+    });
+    const socket = fakeSocket();
+    connect(socket.socket);
+    for (let index = 0; index < 5; index += 1) socket.emit("message", Buffer.from("hello"));
+    socket.emit("error", new Error("write EPIPE"));
+    socket.emit("close", 1006);
+    monitor.stop();
+
+    await shutdown();
+    await sink.close();
+
+    const spans = sink.requests
+      .filter((request) => request.signal === "trace")
+      .flatMap((request) => request.items as Array<Record<string, unknown>>);
+    expect(spans.map((span) => span.name)).toEqual(expect.arrayContaining([
+      "websocket connect",
+      "websocket receive",
+      "websocket error",
+      "websocket close",
+    ]));
+    expect(spans.filter((span) => span.name === "websocket receive")).toHaveLength(2);
+    expect(spans.find((span) => span.name === "websocket receive")).toMatchObject({
+      attributes: expect.objectContaining({
+        server: "chat",
+        "messaging.message.body.size": "5",
+      }),
+    });
+    expect(spans.find((span) => span.name === "websocket close")).toMatchObject({
+      attributes: expect.objectContaining({
+        "websocket.close.code": "1006",
+        "websocket.close.abnormal": "true",
+      }),
+    });
+  }, 30_000);
+
   it("counts opened connections and tags closes as abnormal unless 1000 or 1001", () => {
     const sdk = client();
     const { server, connect } = fakeServer();
@@ -61,6 +117,27 @@ describe("monitorWebSocketServer", () => {
     const messages = sdk.captureMetric.mock.calls.map((call) => call[0]).filter((metric) => metric.name === "websocket.messages").map((metric) => metric.value);
     expect(messages).toEqual([0, 2, 0]);
     expect(sdk.captureMetric).toHaveBeenCalledWith(expect.objectContaining({ name: "websocket.connections", value: 3 }));
+  });
+
+  it("keeps message spans bounded while counting every message", () => {
+    vi.useFakeTimers();
+    const sdk = client();
+    const { server, connect } = fakeServer();
+    const monitor = monitorWebSocketServer(server, {
+      client: sdk,
+      intervalMs: 1000,
+      messageSpanSampleRate: 1,
+      maxMessageSpansPerInterval: 2,
+    });
+    const socket = fakeSocket();
+    connect(socket.socket);
+    for (let index = 0; index < 5; index += 1) socket.emit("message", "x");
+
+    vi.advanceTimersByTime(1000);
+    for (let index = 0; index < 3; index += 1) socket.emit("message", "x");
+    monitor.stop();
+
+    expect(sdk.captureMetric.mock.calls.filter((call) => call[0].name === "websocket.messages").map((call) => call[0].value)).toEqual([0, 5]);
   });
 
   it("records socket errors as a metric and a log", () => {
