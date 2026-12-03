@@ -16,4 +16,8 @@ export interface WebSocketMonitorOptions {
   name?: string;
   client: Pick<SoonwhyClient, "captureMetric" | "captureLog">;
   intervalMs?: number;
+  /** Fraction of messages that create a span. Metrics still count every message. */
+  messageSpanSampleRate?: number;
+  /** Safety valve for high-volume sockets; reset every sampling interval. */
+  maxMessageSpansPerInterval?: number;
 }
