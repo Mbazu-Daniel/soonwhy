@@ -96,7 +96,7 @@ function body(pathname: string, options: MockOptions): unknown {
   if (pathname.endsWith('/logs/histogram')) return { timeline: { buckets: LOG_BUCKETS }, total: 40 };
   if (pathname.endsWith('/logs/fields/values')) return { data: [{ value: 'info', count: 30 }, { value: 'error', count: 10 }] };
   if (pathname.endsWith('/logs/fields')) return { data: LOG_FIELDS };
-  if (pathname.endsWith('/logs')) return { data: [], total: 40 };
+  if (pathname.endsWith('/logs')) return { data: [], total: 40, histogram: { timeline: { buckets: LOG_BUCKETS }, total: 40 } };
   if (pathname.endsWith('/traces/stats')) return { interval: '5m', buckets: [] };
   if (pathname.endsWith('/traces')) return { data: [TRACE] };
   if (pathname.endsWith('/dashboard/errors')) return [ERROR_GROUP];
