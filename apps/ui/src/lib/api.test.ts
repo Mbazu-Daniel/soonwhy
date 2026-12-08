@@ -160,3 +160,11 @@ describe('api errors', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 });
+
+describe('api empty responses', () => {
+  it('reads an empty success body as null so a signed-out session is not an error', async () => {
+    fetchMock.mockResolvedValue(new Response('', { status: 200 }));
+
+    await expect(api.get('/auth/session')).resolves.toBeNull();
+  });
+});
