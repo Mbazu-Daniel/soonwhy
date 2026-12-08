@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '~/components/ui/card';
 import { Skeleton } from '~/components/ui/skeleton';
 import { api } from '~/lib/api';
+import { RedisSection } from '~/components/redis/redis-section';
 import { QueryErrorState } from '~/components/query-error-state';
 import { EmptyProject } from '~/components/empty-state';
 import { useProject } from '~/lib/project-context';
@@ -128,6 +129,8 @@ function QueuesPage() {
           </Card>
         );
       })}
+
+      <RedisSection projectId={projectId} range={range} />
     </div>
   );
 }
