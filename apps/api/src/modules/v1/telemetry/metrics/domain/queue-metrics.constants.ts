@@ -10,6 +10,8 @@ export const JOB_WAIT_METRIC = "bullmq.job.wait";
 
 export const JOB_FAILED_EVENT = "bullmq.job.failed";
 
+export const JOB_COMPLETED_EVENT = "bullmq.job.completed";
+
 export const MAX_FAILED_JOBS = 100;
 
 export const MAX_TIMING_HISTOGRAM_HITS = 10_000;

@@ -38,4 +38,6 @@ export interface WorkerLike {
 export interface WorkerMonitorOptions {
   client: Pick<SoonwhyClient, "captureMetric" | "captureLog">;
   captureData?: boolean;
+  captureStacktrace?: boolean;
+  captureCompleted?: boolean;
 }

@@ -17,6 +17,10 @@ export const JOB_WAIT_METRIC = "bullmq.job.wait";
 
 export const JOB_FAILED_EVENT = "bullmq.job.failed";
 
+export const JOB_COMPLETED_EVENT = "bullmq.job.completed";
+
 export const MAX_JOB_DATA_LENGTH = 2000;
 
 export const MAX_FAILED_REASON_LENGTH = 1000;
+
+export const MAX_STACKTRACE_LENGTH = 4000;
