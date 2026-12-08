@@ -100,4 +100,5 @@ export { chatThreads, chatMessages, type ChatMessageRole, type ChatMessageStatus
 export { errorIssueStates, type ErrorIssueStateRow, type StoredErrorIssueStatus } from "./error-issue-states";
 export { errorIgnoreRules, type ErrorIgnoreRuleRow } from "./error-ignore-rules";
 export { sourceMaps, type SourceMapRow } from "./source-maps";
+export { queueCommands, type QueueCommandRow } from "./queue-commands";
 export { autoAnalysisSettings, type AutoAnalysisSettingsRow } from "./auto-analysis-settings";

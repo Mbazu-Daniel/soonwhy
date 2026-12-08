@@ -72,7 +72,7 @@ export function QueueJobs({ projectId, queue, range, from, to }: QueueJobsProps)
           ))}
         </ul>
       )}
-      <JobDetailDialog row={selected} onClose={() => setSelected(null)} />
+      <JobDetailDialog row={selected} projectId={projectId} onClose={() => setSelected(null)} />
     </div>
   );
 }
