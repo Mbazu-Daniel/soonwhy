@@ -97,6 +97,20 @@ describe("TenantContextMiddleware with a session cookie", () => {
     expect(req.user).toEqual({ id: "u1" });
   });
 
+  it("hands a cookie session to downstream code as a bearer token", async () => {
+    getSession.mockResolvedValue({ user: { id: "u1" }, session: { token: "tok" } });
+    const req = cookieRequest("GET") as { headers: Record<string, string> };
+    await new TenantContextMiddleware().use(req as never, {} as never, vi.fn());
+    expect(req.headers.authorization).toBe("Bearer tok");
+  });
+
+  it("does not overwrite a bearer token the caller already sent", async () => {
+    getSession.mockResolvedValue({ user: { id: "u1" }, session: { token: "cookie-token" } });
+    const req = cookieRequest("GET", { authorization: "Bearer sent" }) as { headers: Record<string, string> };
+    await new TenantContextMiddleware().use(req as never, {} as never, vi.fn());
+    expect(req.headers.authorization).toBe("Bearer sent");
+  });
+
   it("does not use the cookie for a write from another site", async () => {
     const req = cookieRequest("POST", { origin: "https://evil.example" }) as { user?: unknown };
     const next = vi.fn();

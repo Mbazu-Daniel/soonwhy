@@ -29,6 +29,8 @@ export class TenantContextMiddleware implements NestMiddleware {
     }
 
     req.user = session.user;
+    const sessionToken = session.session?.token;
+    if (credential.viaCookie && sessionToken && !req.headers.authorization) req.headers.authorization = `Bearer ${sessionToken}`;
 
     const orgId = organizationIdFromUrl(req.originalUrl || req.url);
     if (orgId) {
