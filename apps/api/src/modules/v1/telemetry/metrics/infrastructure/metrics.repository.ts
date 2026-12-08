@@ -115,6 +115,73 @@ export class MetricsRepository {
     });
   }
 
+  async queryOverview(params: {
+    orgId: string;
+    projectId: string;
+    from: string;
+    to: string;
+    interval: string;
+  }): Promise<{ summary: RawRequestSummary; buckets: MetricsBucket[] }> {
+    const intervalMap: Record<string, string> = {
+      "1m": "1m",
+      "5m": "5m",
+      "1h": "1h",
+      "1d": "1d",
+    };
+    const timeline = {
+      date_histogram: {
+        field: "timestamp",
+        fixed_interval: intervalMap[params.interval] || "5m",
+        min_doc_count: 0,
+      },
+    };
+    const [all, failed] = await Promise.all([
+      this.requestSearch(params, {
+        latency: { percentiles: { field: "duration", percents: [50, 95, 99] } },
+        average: { avg: { field: "duration" } },
+        status: { range: { field: "httpStatusCode", ranges: HTTP_STATUS_CLASS_RANGES } },
+        over_time: {
+          ...timeline,
+          aggs: {
+            latency: { percentiles: { field: "duration", percents: [50, 95, 99] } },
+            status: { range: { field: "httpStatusCode", ranges: HTTP_STATUS_CLASS_RANGES } },
+          },
+        },
+      }),
+      this.requestSearch(params, { over_time: timeline }, [FAILED_REQUEST_FILTER]),
+    ]);
+    const summaryAggregation = (all.aggregations ?? {}) as SummaryAggregation;
+    const summary: RawRequestSummary = {
+      total: all.num_hits,
+      average: summaryAggregation.average?.value ?? 0,
+      p50: percentileOf(summaryAggregation, 50),
+      p95: percentileOf(summaryAggregation, 95),
+      p99: percentileOf(summaryAggregation, 99),
+      status: spanStatusCounts(all.num_hits, failed.num_hits, summaryAggregation),
+    };
+    const failedByBucket = new Map(
+      ((failed.aggregations?.over_time as MetricsAggregation | undefined)?.buckets ?? []).map((bucket) => [
+        bucket.key_as_string ?? "",
+        bucket.doc_count,
+      ]),
+    );
+    const timelineAggregation = all.aggregations?.over_time as MetricsAggregation | undefined;
+    const buckets = (timelineAggregation?.buckets ?? []).map((bucket) => {
+      const key = bucket.key_as_string ?? "";
+      const status = spanStatusCounts(bucket.doc_count, failedByBucket.get(key) ?? 0, bucket);
+      const percentiles = bucket.latency?.values ?? {};
+      return {
+        bucket: key,
+        count: bucket.doc_count,
+        p50: percentiles["50.0"] ?? 0,
+        p95: percentiles["95.0"] ?? 0,
+        p99: percentiles["99.0"] ?? 0,
+        ...status,
+      };
+    });
+    return { summary, buckets };
+  }
+
   async querySummary(params: {
     orgId: string;
     projectId: string;

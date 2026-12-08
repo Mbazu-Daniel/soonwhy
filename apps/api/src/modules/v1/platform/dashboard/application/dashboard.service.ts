@@ -31,6 +31,13 @@ export class DashboardService {
     return this.cache.getOrSet(key, CACHE_TTL_SECONDS.dashboardOverview, load);
   }
 
+  private rangeCacheKey(prefix: string, orgId: string, projectId: string, range: { start: number; end: number }) {
+    const windowMs = CACHE_TTL_SECONDS.dashboardOverview * 1000;
+    const bucketEnd = Math.floor(range.end / windowMs) * windowMs;
+    const duration = range.end - range.start;
+    return `${prefix}:${orgId}:${projectId}:${bucketEnd - duration}:${bucketEnd}`;
+  }
+
   async getOverview(
     orgId: string,
     projectId: string,
@@ -38,19 +45,15 @@ export class DashboardService {
     to?: string,
   ) {
     const range = this.range(from, to);
-    const cacheKey = `overview:${orgId}:${projectId}:${range.start}:${range.end}`;
+    const cacheKey = this.rangeCacheKey("overview", orgId, projectId, range);
     return this.cached(cacheKey, async () => {
-      const [raw, buckets] = await Promise.all([
-        this.metrics.querySummary({ orgId, projectId, from: range.from, to: range.to }),
-        this.metrics.queryMetrics({
-          orgId,
-          projectId,
-          from: range.from,
-          to: range.to,
-          interval: summaryInterval(range.end - range.start),
-          service: "",
-        }),
-      ]);
+      const { summary: raw, buckets } = await this.metrics.queryOverview({
+        orgId,
+        projectId,
+        from: range.from,
+        to: range.to,
+        interval: summaryInterval(range.end - range.start),
+      });
       const summary = summarize(raw);
       const seconds = Math.max(1, (range.end - range.start) / 1000);
       const peak = Math.max(...buckets.map((bucket) => bucket.count), 1);
@@ -120,7 +123,7 @@ export class DashboardService {
     to?: string,
   ) {
     const range = this.range(from, to);
-    const cacheKey = `services:${orgId}:${projectId}:${range.start}:${range.end}`;
+    const cacheKey = this.rangeCacheKey("services", orgId, projectId, range);
     return this.cached(cacheKey, async () => {
       const services = await this.metrics.queryServiceSummaries({
         orgId,

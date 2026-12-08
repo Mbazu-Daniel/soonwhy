@@ -18,6 +18,7 @@ export interface LogPage {
   data: LogEntry[];
   nextCursor?: string;
   total: number;
+  histogram?: LogHistogram;
 }
 
 export interface LogFieldName {
@@ -38,6 +39,8 @@ export interface HistogramBucket {
 
 export interface LogHistogram {
   timeline?: { buckets?: HistogramBucket[] };
+  levels?: { buckets?: Array<{ key: string | number; doc_count: number }> };
+  services?: { buckets?: Array<{ key: string | number; doc_count: number }> };
   total: number;
 }
 
