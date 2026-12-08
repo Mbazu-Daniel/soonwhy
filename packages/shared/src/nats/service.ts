@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from "@nestjs/commo
 import { connect, headers, NatsConnection, JetStreamClient, RetentionPolicy, AckPolicy, DeliverPolicy, StorageType } from "nats";
 import { requiredEnvInProduction } from "../env";
 import { isNatsNotFound, NATS_DEFAULT_MAX_AGE_NS, positiveNumberFromEnv, resolveDuplicateWindowNs } from "./stream-config";
+import { consumeConcurrently } from "./consume-concurrently";
 import type { NatsMessageHandler, NatsSubscriptionSnapshot, NatsConsumerSnapshot } from "./service.types";
 
 @Injectable()
@@ -191,13 +192,17 @@ export class NatsService implements OnModuleInit, OnModuleDestroy {
   async subscribe(
     subject: string,
     handler: NatsMessageHandler,
-    options?: { durable?: string; maxDeliver?: number; maxAckPending?: number },
+    options?: { durable?: string; maxDeliver?: number; maxAckPending?: number; maxConcurrent?: number },
   ) {
     const js = this.client;
     const consumerName =
       options?.durable || `consumer-${subject.replace(/\./g, "-")}`;
     const maxDeliver = options?.maxDeliver ?? 6;
     const maxAckPending = options?.maxAckPending ?? this.config.maxAckPending;
+    const requestedConcurrency = options?.maxConcurrent ?? 1;
+    const maxConcurrent = Number.isFinite(requestedConcurrency)
+      ? Math.min(64, Math.max(1, Math.floor(requestedConcurrency)))
+      : 1;
     const subscriptionKey = `${consumerName}:${subject}`;
     this.subscriptions.set(subscriptionKey, {
       subject,
@@ -238,13 +243,16 @@ export class NatsService implements OnModuleInit, OnModuleDestroy {
       this.config.streamName,
       consumerName,
     );
-    const messages = await consumer.consume();
+    const messages = await consumer.consume({
+      max_messages: maxConcurrent,
+      threshold_messages: Math.max(1, Math.floor(maxConcurrent / 2)),
+    });
     const state = this.subscriptions.get(subscriptionKey)!;
     state.active = true;
 
     (async () => {
       try {
-        for await (const msg of messages) {
+        await consumeConcurrently(messages, maxConcurrent, async (msg) => {
           try {
             await handler(msg);
             state.processed += 1;
@@ -256,7 +264,7 @@ export class NatsService implements OnModuleInit, OnModuleDestroy {
               msg.nak();
             } catch {}
           }
-        }
+        });
       } catch (error) {
         state.active = false;
         state.lastError =
