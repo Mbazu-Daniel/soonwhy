@@ -53,6 +53,7 @@ import { Route as OrganizationSlugPProjectSlugServicesRouteImport } from './rout
 import { Route as OrganizationSlugPProjectSlugSettingsRouteImport } from './routes/$organizationSlug/p/$projectSlug/settings'
 import { Route as OrganizationSlugPProjectSlugSyntheticProbesRouteImport } from './routes/$organizationSlug/p/$projectSlug/synthetic-probes'
 import { Route as OrganizationSlugPProjectSlugTracesRouteImport } from './routes/$organizationSlug/p/$projectSlug/traces'
+import { Route as OrganizationSlugPProjectSlugWebhooksRouteImport } from './routes/$organizationSlug/p/$projectSlug/webhooks'
 import { Route as OrganizationSlugPProjectSlugWebsocketsRouteImport } from './routes/$organizationSlug/p/$projectSlug/websockets'
 import { Route as PublicStatusOrgSlugProjectSlugRouteImport } from './routes/public.status.$orgSlug.$projectSlug'
 import { Route as OrganizationSlugPProjectSlugErrorsIndexRouteImport } from './routes/$organizationSlug/p/$projectSlug/errors.index'
@@ -311,6 +312,12 @@ const OrganizationSlugPProjectSlugTracesRoute =
     path: '/traces',
     getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
   } as any)
+const OrganizationSlugPProjectSlugWebhooksRoute =
+  OrganizationSlugPProjectSlugWebhooksRouteImport.update({
+    id: '/webhooks',
+    path: '/webhooks',
+    getParentRoute: () => OrganizationSlugPProjectSlugRouteRoute,
+  } as any)
 const OrganizationSlugPProjectSlugWebsocketsRoute =
   OrganizationSlugPProjectSlugWebsocketsRouteImport.update({
     id: '/websockets',
@@ -428,6 +435,7 @@ export interface FileRoutesByFullPath {
   '/$organizationSlug/p/$projectSlug/settings': typeof OrganizationSlugPProjectSlugSettingsRoute
   '/$organizationSlug/p/$projectSlug/synthetic-probes': typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   '/$organizationSlug/p/$projectSlug/traces': typeof OrganizationSlugPProjectSlugTracesRoute
+  '/$organizationSlug/p/$projectSlug/webhooks': typeof OrganizationSlugPProjectSlugWebhooksRoute
   '/$organizationSlug/p/$projectSlug/websockets': typeof OrganizationSlugPProjectSlugWebsocketsRoute
   '/public/status/$orgSlug/$projectSlug': typeof PublicStatusOrgSlugProjectSlugRoute
   '/$organizationSlug/p/$projectSlug/': typeof OrganizationSlugPProjectSlugIndexRoute
@@ -482,6 +490,7 @@ export interface FileRoutesByTo {
   '/$organizationSlug/p/$projectSlug/settings': typeof OrganizationSlugPProjectSlugSettingsRoute
   '/$organizationSlug/p/$projectSlug/synthetic-probes': typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   '/$organizationSlug/p/$projectSlug/traces': typeof OrganizationSlugPProjectSlugTracesRoute
+  '/$organizationSlug/p/$projectSlug/webhooks': typeof OrganizationSlugPProjectSlugWebhooksRoute
   '/$organizationSlug/p/$projectSlug/websockets': typeof OrganizationSlugPProjectSlugWebsocketsRoute
   '/public/status/$orgSlug/$projectSlug': typeof PublicStatusOrgSlugProjectSlugRoute
   '/$organizationSlug/p/$projectSlug': typeof OrganizationSlugPProjectSlugIndexRoute
@@ -541,6 +550,7 @@ export interface FileRoutesById {
   '/$organizationSlug/p/$projectSlug/settings': typeof OrganizationSlugPProjectSlugSettingsRoute
   '/$organizationSlug/p/$projectSlug/synthetic-probes': typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   '/$organizationSlug/p/$projectSlug/traces': typeof OrganizationSlugPProjectSlugTracesRoute
+  '/$organizationSlug/p/$projectSlug/webhooks': typeof OrganizationSlugPProjectSlugWebhooksRoute
   '/$organizationSlug/p/$projectSlug/websockets': typeof OrganizationSlugPProjectSlugWebsocketsRoute
   '/public/status/$orgSlug/$projectSlug': typeof PublicStatusOrgSlugProjectSlugRoute
   '/$organizationSlug/p/$projectSlug/': typeof OrganizationSlugPProjectSlugIndexRoute
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/$organizationSlug/p/$projectSlug/settings'
     | '/$organizationSlug/p/$projectSlug/synthetic-probes'
     | '/$organizationSlug/p/$projectSlug/traces'
+    | '/$organizationSlug/p/$projectSlug/webhooks'
     | '/$organizationSlug/p/$projectSlug/websockets'
     | '/public/status/$orgSlug/$projectSlug'
     | '/$organizationSlug/p/$projectSlug/'
@@ -655,6 +666,7 @@ export interface FileRouteTypes {
     | '/$organizationSlug/p/$projectSlug/settings'
     | '/$organizationSlug/p/$projectSlug/synthetic-probes'
     | '/$organizationSlug/p/$projectSlug/traces'
+    | '/$organizationSlug/p/$projectSlug/webhooks'
     | '/$organizationSlug/p/$projectSlug/websockets'
     | '/public/status/$orgSlug/$projectSlug'
     | '/$organizationSlug/p/$projectSlug'
@@ -713,6 +725,7 @@ export interface FileRouteTypes {
     | '/$organizationSlug/p/$projectSlug/settings'
     | '/$organizationSlug/p/$projectSlug/synthetic-probes'
     | '/$organizationSlug/p/$projectSlug/traces'
+    | '/$organizationSlug/p/$projectSlug/webhooks'
     | '/$organizationSlug/p/$projectSlug/websockets'
     | '/public/status/$orgSlug/$projectSlug'
     | '/$organizationSlug/p/$projectSlug/'
@@ -1054,6 +1067,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizationSlugPProjectSlugTracesRouteImport
       parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
     }
+    '/$organizationSlug/p/$projectSlug/webhooks': {
+      id: '/$organizationSlug/p/$projectSlug/webhooks'
+      path: '/webhooks'
+      fullPath: '/$organizationSlug/p/$projectSlug/webhooks'
+      preLoaderRoute: typeof OrganizationSlugPProjectSlugWebhooksRouteImport
+      parentRoute: typeof OrganizationSlugPProjectSlugRouteRoute
+    }
     '/$organizationSlug/p/$projectSlug/websockets': {
       id: '/$organizationSlug/p/$projectSlug/websockets'
       path: '/websockets'
@@ -1202,6 +1222,7 @@ interface OrganizationSlugPProjectSlugRouteRouteChildren {
   OrganizationSlugPProjectSlugSettingsRoute: typeof OrganizationSlugPProjectSlugSettingsRoute
   OrganizationSlugPProjectSlugSyntheticProbesRoute: typeof OrganizationSlugPProjectSlugSyntheticProbesRoute
   OrganizationSlugPProjectSlugTracesRoute: typeof OrganizationSlugPProjectSlugTracesRoute
+  OrganizationSlugPProjectSlugWebhooksRoute: typeof OrganizationSlugPProjectSlugWebhooksRoute
   OrganizationSlugPProjectSlugWebsocketsRoute: typeof OrganizationSlugPProjectSlugWebsocketsRoute
   OrganizationSlugPProjectSlugIndexRoute: typeof OrganizationSlugPProjectSlugIndexRoute
   OrganizationSlugPProjectSlugInvestigationsInvestigationIdRoute: typeof OrganizationSlugPProjectSlugInvestigationsInvestigationIdRoute
@@ -1241,6 +1262,8 @@ const OrganizationSlugPProjectSlugRouteRouteChildren: OrganizationSlugPProjectSl
       OrganizationSlugPProjectSlugSyntheticProbesRoute,
     OrganizationSlugPProjectSlugTracesRoute:
       OrganizationSlugPProjectSlugTracesRoute,
+    OrganizationSlugPProjectSlugWebhooksRoute:
+      OrganizationSlugPProjectSlugWebhooksRoute,
     OrganizationSlugPProjectSlugWebsocketsRoute:
       OrganizationSlugPProjectSlugWebsocketsRoute,
     OrganizationSlugPProjectSlugIndexRoute:

@@ -25,6 +25,9 @@ export type { QueueLike, QueueMonitor, QueueMonitorOptions } from "./queues.type
 export { monitorWorker } from "./workers.js";
 export { JOB_COMPLETED_EVENT, JOB_DURATION_METRIC, JOB_FAILED_EVENT, JOB_WAIT_METRIC } from "./queues.constants.js";
 export type { JobLike, WorkerLike, WorkerMonitorOptions } from "./queues.types.js";
+export { recordWebhookDelivery } from "./webhooks.js";
+export { WEBHOOK_DELIVERY_EVENT } from "./webhooks.constants.js";
+export type { WebhookDelivery, WebhookDirection } from "./webhooks.types.js";
 export { monitorWebSocketServer } from "./websockets.js";
 export type { SocketLike, WebSocketMonitorOptions, WebSocketServerLike } from "./websockets.types.js";
 export { monitorRedis } from "./redis.js";

@@ -13,6 +13,7 @@ import {
 } from "../../../../../common/decorators/current-org.decorator";
 import { TenantGuard } from "../../../../../common/middleware/tenant-context.guard";
 import { z } from "zod";
+import { MAX_WEBHOOK_LIST_LIMIT, WEBHOOK_DIRECTIONS } from "../domain/webhook-deliveries.constants";
 
 const failedJobsSchema = z.object({
   projectId: z.string().min(1),
@@ -20,6 +21,17 @@ const failedJobsSchema = z.object({
   from: z.string().optional(),
   to: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+const webhookDeliveriesSchema = z.object({
+  projectId: z.string().min(1),
+  direction: z.enum(WEBHOOK_DIRECTIONS).optional(),
+  status: z.enum(["all", "failed", "succeeded"]).optional(),
+  endpoint: z.string().min(1).max(500).optional(),
+  deliveryId: z.string().min(1).max(128).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_WEBHOOK_LIST_LIMIT).optional(),
 });
 
 const hostMetricsSchema = z.object({
@@ -113,6 +125,16 @@ export class MetricsController {
     const parsed = failedJobsSchema.safeParse(query);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
     return this.metricsService.getCompletedJobs(org.orgId, parsed.data);
+  }
+
+  @Get("webhooks/deliveries")
+  async getWebhookDeliveries(
+    @CurrentOrg() org: OrgContext,
+    @Query() query: Record<string, unknown>,
+  ) {
+    const parsed = webhookDeliveriesSchema.safeParse(query);
+    if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
+    return this.metricsService.getWebhookDeliveries(org.orgId, parsed.data);
   }
 
   @Get("websockets")
