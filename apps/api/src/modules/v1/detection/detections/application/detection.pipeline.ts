@@ -28,6 +28,7 @@ import { detectQueueBacklogSignals } from './detection.queue-backlog-signals';
 import { detectRedisPressureSignals } from './detection.redis-pressure-signals';
 import { detectPostgresPressureSignals } from './detection.postgres-pressure-signals';
 import { detectWebhookSignals } from './detection.webhook-signals';
+import { detectWebhookDeliverySignals } from './detection.webhook-delivery-signals';
 import { detectWebSocketSignals } from './detection.websocket-signals';
 
 @Injectable()
@@ -72,6 +73,7 @@ export class DetectionPipeline {
     detected.push(...await detectRedisPressureSignals(deps, context));
     detected.push(...await detectPostgresPressureSignals(deps, context));
     detected.push(...await detectWebhookSignals(deps, context));
+    detected.push(...await detectWebhookDeliverySignals(deps, context));
     detected.push(...await detectWebSocketSignals(deps, context));
     detected.push(...await detectRuntimeSignals(deps, context));
     detected.push(...await detectSecuritySignals(deps, context));
