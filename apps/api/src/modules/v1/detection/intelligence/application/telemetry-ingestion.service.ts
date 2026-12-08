@@ -44,6 +44,9 @@ export class TelemetryIngestionService implements OnModuleInit, OnModuleDestroy 
   }
 
   private async processTelemetry(data: unknown): Promise<void> {
-    this.logger.debug(`Processing telemetry: ${JSON.stringify(data)}`);
+    // Keep this hook intentionally cheap. Telemetry payloads can be large and
+    // eager JSON serialization here doubled the work for every NATS message
+    // even when debug logging was disabled.
+    void data;
   }
 }

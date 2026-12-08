@@ -10,7 +10,8 @@ import { ServicesRepository } from "../infrastructure/services.repository";
 import { CreateServiceInput, UpdateServiceInput } from "../domain/dto";
 import { observedServiceNames } from "../domain/observed-services";
 import { serviceSlug, uniqueSlug } from "../domain/service-slug";
-import { LANGUAGE_RECHECK_MS, MAX_LANGUAGE_CHECKS, MAX_OBSERVED_SERVICES, MAX_SYNC_ROUNDS, SYNC_INTERVAL_MS } from "../domain/service-sync.constants";
+import { LANGUAGE_RECHECK_MS, MAX_LANGUAGE_CHECKS, MAX_OBSERVED_SERVICES, MAX_SYNC_ROUNDS, MAX_SYNC_STATE_ENTRIES, SYNC_INTERVAL_MS } from "../domain/service-sync.constants";
+import { setBoundedTimestamp } from "../domain/bounded-state";
 import { searchTenant } from "../../../../../common/telemetry/tenant-search";
 import { servicesSeenWithin, telemetryStateOf } from "../domain/service-activity";
 import { type TelemetryState } from "../domain/service-activity.types";
@@ -64,7 +65,7 @@ export class ServicesService {
         }
         succeeded = true;
       } catch (error) {
-        this.lastFailure.set(key, Date.now());
+        setBoundedTimestamp(this.lastFailure, key, Date.now(), MAX_SYNC_STATE_ENTRIES);
         this.logger.warn(
           `Observed-service sync failed for ${orgId}/${projectId}: ${
             error instanceof Error ? error.message : String(error)
@@ -72,7 +73,7 @@ export class ServicesService {
         );
       } finally {
         if (succeeded) {
-          this.lastSync.set(key, Date.now());
+          setBoundedTimestamp(this.lastSync, key, Date.now(), MAX_SYNC_STATE_ENTRIES);
           this.lastFailure.delete(key);
         }
         this.inFlight.delete(key);
@@ -143,7 +144,7 @@ export class ServicesService {
     const found = new Map<string, string>();
     await Promise.all(
       pending.map(async (svc) => {
-        this.languageChecked.set(svc.id, now);
+        setBoundedTimestamp(this.languageChecked, svc.id, now, MAX_SYNC_STATE_ENTRIES);
         try {
           const language = await detectServiceLanguage(this.quickwit, orgId, projectId, svc.name);
           if (!language) return;
