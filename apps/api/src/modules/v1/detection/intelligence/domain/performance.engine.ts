@@ -3,7 +3,7 @@ import type { PerformanceThresholds } from "./performance.engine.types";
 
 const DEFAULT_PERFORMANCE_THRESHOLDS: PerformanceThresholds = {
   minimumBaselineSamples: 20,
-  latencyWarningAbsoluteMs: 250,
+  latencyWarningAbsoluteMs: 50,
   latencyWarningRelative: 0.5,
   latencyCriticalRelative: 1,
   throughputWarningDecrease: 0.3,
